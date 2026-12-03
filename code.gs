@@ -257,6 +257,26 @@ function include(filename) {
   return HtmlService.createHtmlOutputFromFile(filename).getContent();
 }
 
+function doPost(e) {
+  var out = function(obj) {
+    return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+  };
+  try {
+    var raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
+    var body = JSON.parse(raw);
+    var action = String(body.action || '').trim();
+    var args = Array.isArray(body.args) ? body.args : [];
+    var blocked = ['doGet', 'doPost', 'include', 'setupDatabase'];
+    if (!action || action.slice(-1) === '_' || blocked.indexOf(action) !== -1 || typeof this[action] !== 'function') {
+      return out({ ok: false, error: 'Endpoint tidak diizinkan: ' + action });
+    }
+    var result = this[action].apply(this, args);
+    return out(result);
+  } catch (err) {
+    return out({ ok: false, error: err && err.message ? err.message : String(err) });
+  }
+}
+
 /* ============================================================================
  * HELPER DASAR: SPREADSHEET, FORMAT WAKTU, SANITASI, PENOMORAN MAX+1, PAGINATION
  * ============================================================================ */

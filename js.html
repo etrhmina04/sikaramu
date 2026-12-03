@@ -64,8 +64,18 @@
    * SAFE GAS RUNTIME WRAPPER & ANTI-DEADLOCK HELPER
    * ========================================================================== */
 
-  function hasGasRuntime() {
+  function hasNativeGas() {
     return typeof google !== 'undefined' && google.script && google.script.run;
+  }
+
+  function getExternalGasUrl() {
+    var envUrl = (typeof window !== 'undefined' && window.SIKARAMU_GAS_API_URL) ? String(window.SIKARAMU_GAS_API_URL).trim() : '';
+    if (envUrl) return envUrl;
+    try { return String(localStorage.getItem('SIKARAMU_GAS_API_URL') || '').trim(); } catch (e) { return ''; }
+  }
+
+  function hasGasRuntime() {
+    return Boolean(hasNativeGas() || getExternalGasUrl());
   }
 
   function setButtonLoading(btn, isLoading, loadingText) {
@@ -91,6 +101,30 @@
       return;
     }
     if (btn) setButtonLoading(btn, true, loadingText);
+
+    if (!hasNativeGas()) {
+      fetch(getExternalGasUrl(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: methodName, args: args || [] })
+      })
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+          if (btn) setButtonLoading(btn, false);
+          if (res && res.ok === false && res.error && res.error.indexOf('SESI_BERAKHIR') !== -1) {
+            handleForcedLogout(res.error);
+            return;
+          }
+          if (typeof onSuccess === 'function') onSuccess(res);
+        })
+        .catch(function(err) {
+          if (btn) setButtonLoading(btn, false);
+          var msg = (err && err.message) ? err.message : String(err || 'Gagal menghubungi server Apps Script.');
+          showToast(msg, 'error');
+          if (typeof onFailure === 'function') onFailure(err);
+        });
+      return;
+    }
 
     var runner = google.script.run
       .withSuccessHandler(function(res) {
@@ -118,6 +152,27 @@
   function runGasBg(methodName, args, onSuccess, onDone) {
     if (!hasGasRuntime() || !APP.token) {
       if (typeof onDone === 'function') onDone();
+      return;
+    }
+    if (!hasNativeGas()) {
+      fetch(getExternalGasUrl(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: methodName, args: args || [] })
+      })
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+          if (res && res.ok === false && res.error && res.error.indexOf('SESI_BERAKHIR') !== -1) {
+            handleForcedLogout(res.error);
+            if (typeof onDone === 'function') onDone();
+            return;
+          }
+          if (typeof onSuccess === 'function') onSuccess(res);
+          if (typeof onDone === 'function') onDone();
+        })
+        .catch(function() {
+          if (typeof onDone === 'function') onDone();
+        });
       return;
     }
     var runner = google.script.run
@@ -727,21 +782,35 @@
     var root = document.getElementById('landingDynamicRoot');
     if (!root) return;
 
-    var data = APP.publicLanding;
-    if (!data) {
-      root.innerHTML =
-        '<section class="landing-hero-white">' +
-          '<div class="landing-container">' +
-            '<h1 class="landing-kbp-heading">Unit Onkologi &amp; SIKARAMU RS Muhammadiyah</h1>' +
-            '<p class="landing-kbp-sub">Hubungkan atau deploy Google Apps Script untuk memuat informasi Rumah Sakit, foto Dokter/Perawat/Apoteker, video edukasi, dan kontak WhatsApp resmi langsung dari Google Sheets.</p>' +
-            '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
-              '<button type="button" class="btn landing-nav-login-btn" data-action="open-auth-modal" data-id="login">Masuk ke SIKARAMU</button>' +
-              '<button type="button" class="btn btn-secondary" data-action="open-auth-modal" data-id="register" style="border-radius:999px;">Daftar Akun</button>' +
-            '</div>' +
-          '</div>' +
-        '</section>';
-      return;
-    }
+    var data = APP.publicLanding || {
+      hospital: {
+        heroJudul: 'Unit Onkologi & Layanan SIKARAMU',
+        heroSubjudul: 'Pendampingan kemoterapi rawat jalan yang aman, ramah lansia, dan terhubung langsung dengan Dokter, Perawat, serta Apoteker.',
+        namaRumahSakit: 'RS PKU Muhammadiyah — Unit Onkologi Terpadu',
+        unitLayanan: 'Poli Penyakit Dalam Konsultan Hemato-Onkologi & Ruang Kemoterapi Rawat Jalan',
+        deskripsiRS: 'Layanan kemoterapi rawat jalan yang humanis, aman, terstandar klinis onkologi, dan ramah pasien lanjut usia.',
+        deskripsiAplikasi: 'SIKARAMU membantu pemantauan efek samping kemoterapi CTCAE v5.0 antar siklus, tanda vital pra-kemo, verifikasi obat BPJS, serta konsultasi cepat.',
+        alamatRS: 'Jl. KH. Ahmad Dahlan No. 20, Yogyakarta',
+        jamOperasional: 'Senin–Sabtu · 07.00–15.00 WIB',
+        hotlineIgd: '(0274) 512653 / IGD 24 Jam',
+        bannerUrl: '',
+        keunggulan: [
+          'Pemantauan Grafik Efek Samping CTCAE v5.0 per Siklus Kemoterapi',
+          'Pendampingan Tim Terpadu Dokter, Perawat & Apoteker Onkologi',
+          'Verifikasi Regimen & Obat Kemoterapi Terjamin BPJS / Fornas',
+          'Lapor Keluhan & Konsultasi Ramah Lansia'
+        ]
+      },
+      team: {
+        dokter: [{ namaLengkap: 'dr. Ahmad Fauzi, Sp.PD-KHOM', peran: 'Dokter', spesialisasiJadwal: 'Konsultan Hemato-Onkologi Medik · Senin–Kamis 08.00–13.00 WIB', fotoUrl: '' }],
+        perawat: [{ namaLengkap: 'Ns. Dewi Lestari, S.Kep', peran: 'Perawat', spesialisasiJadwal: 'Perawat Kemoterapi & Edukasi · Senin–Sabtu 07.30–14.30 WIB', fotoUrl: '' }],
+        apoteker: [{ namaLengkap: 'apt. Rina Kartika, S.Farm', peran: 'Apoteker', spesialisasiJadwal: 'Apoteker Farmasi Onkologi · Senin–Sabtu 08.00–15.00 WIB', fotoUrl: '' }]
+      },
+      stats: { dokterCount: 1, perawatCount: 1, apotekerCount: 1, eduCount: 0, bpjsDrugCount: 20 },
+      waContacts: [],
+      educations: [],
+      articles: []
+    };
 
     var rs = data.hospital || {};
     var team = data.team || { dokter: [], perawat: [], apoteker: [] };
