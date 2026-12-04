@@ -549,33 +549,33 @@ function seedInitialRows_(sheet, sheetName, nowStr, todayStr) {
     ];
   } else if (sheetName === 'PengaturanKontakWA') {
     rows = [
-      ['WA-JADWAL', 'Tanya Jadwal & Pendaftaran Poli', 'Hubungi Admin untuk cek jadwal kontrol, pindah hari, atau daftar antrean', '6281200000001', 'Assalamu\'alaikum Admin Poli Kanker RS Muhammadiyah, saya {NAMA} (No. RM: {NORM}) ingin menanyakan jadwal kontrol / antrean rawat jalan saya.', 'Aktif', 'Sistem', nowStr],
-      ['WA-PERAWAT', 'Konsultasi Keluhan ke Perawat', 'Ceritakan keluhan mual, lemas, sariawan, atau efek samping setelah kemoterapi', '6281200000003', 'Assalamu\'alaikum Perawat Poli Kanker RS Muhammadiyah, saya {NAMA} (No. RM: {NORM}) ingin berkonsultasi mengenai keluhan efek samping setelah terapi.', 'Aktif', 'Sistem', nowStr],
-      ['WA-DOKTER', 'Konsultasi Medis Tim Dokter', 'Tanya hasil laboratorium atau rencana tindakan kemoterapi bersama tim dokter', '6281200000002', 'Assalamu\'alaikum Tim Dokter Onkologi RS Muhammadiyah, saya pasien {NAMA} (No. RM: {NORM}) ingin menanyakan hasil lab / arahan medis terapi saya.', 'Aktif', 'Sistem', nowStr],
-      ['WA-FARMASI', 'Tanya Obat & Resep ke Farmasi', 'Cek status obat racikan kemoterapi atau cara minum obat di rumah', '6281200000004', 'Assalamu\'alaikum Farmasi/Apoteker RS Muhammadiyah, saya {NAMA} (No. RM: {NORM}) ingin menanyakan status resep dan aturan minum obat saya.', 'Aktif', 'Sistem', nowStr],
-      ['WA-IGD', 'Darurat / Efek Samping Berat (IGD)', 'Khusus kondisi berat: demam tinggi ≥ 38,5°C, muntah terus-menerus, atau sesak', '6281200000001', 'DARURAT PASIEN KANKER RS Muhammadiyah: Saya {NAMA} (No. RM: {NORM}) mengalami keluhan berat setelah kemoterapi dan membutuhkan arahan segera ke IGD/Poli.', 'Aktif', 'Sistem', nowStr]
+      ['WA-JADWAL', 'Tanya Jadwal & Pendaftaran Poli', 'Hubungi Admin untuk cek jadwal kontrol, pindah hari, atau daftar antrean', '', 'Assalamu\'alaikum Admin SIKARAMU, saya {NAMA} (No. RM: {NORM}) ingin menanyakan jadwal kontrol / antrean rawat jalan saya.', 'Aktif', 'Sistem', nowStr],
+      ['WA-PERAWAT', 'Konsultasi Keluhan ke Perawat', 'Ceritakan keluhan mual, lemas, sariawan, atau efek samping setelah kemoterapi', '', 'Assalamu\'alaikum Perawat SIKARAMU, saya {NAMA} (No. RM: {NORM}) ingin berkonsultasi mengenai keluhan efek samping setelah terapi.', 'Aktif', 'Sistem', nowStr],
+      ['WA-DOKTER', 'Konsultasi Medis Tim Dokter', 'Tanya hasil laboratorium atau rencana tindakan kemoterapi bersama tim dokter', '', 'Assalamu\'alaikum Tim Dokter SIKARAMU, saya pasien {NAMA} (No. RM: {NORM}) ingin menanyakan hasil lab / arahan medis terapi saya.', 'Aktif', 'Sistem', nowStr],
+      ['WA-FARMASI', 'Tanya Obat & Resep ke Farmasi', 'Cek status obat racikan kemoterapi atau cara minum obat di rumah', '', 'Assalamu\'alaikum Farmasi/Apoteker SIKARAMU, saya {NAMA} (No. RM: {NORM}) ingin menanyakan status resep dan aturan minum obat saya.', 'Aktif', 'Sistem', nowStr],
+      ['WA-IGD', 'Darurat / Efek Samping Berat (IGD)', 'Khusus kondisi berat: demam tinggi ≥ 38,5°C, muntah terus-menerus, atau sesak', '', 'DARURAT PASIEN SIKARAMU: Saya {NAMA} (No. RM: {NORM}) mengalami keluhan berat setelah kemoterapi dan membutuhkan arahan segera ke IGD/Poli.', 'Aktif', 'Sistem', nowStr]
     ];
   } else if (sheetName === 'ProfilRumahSakit') {
     rows = [
       [
-        'RS-MUH-01',
-        'RS PKU Muhammadiyah — Unit Onkologi Terpadu',
-        'Poli Penyakit Dalam Konsultan Hemato-Onkologi & Ruang Kemoterapi Rawat Jalan',
-        'Layanan kemoterapi rawat jalan yang humanis, aman, terstandar klinis onkologi, dan ramah pasien lanjut usia beserta keluarga pendamping.',
-        'SIKARAMU (Sistem Informasi Kanker Rawat Jalan Muhammadiyah) membantu pemantauan efek samping kemoterapi CTCAE v5.0 antar siklus, pencatatan tanda vital pra-kemo, verifikasi obat BPJS/Fornas, serta konsultasi cepat dengan Dokter, Perawat, dan Apoteker.',
-        'Jl. KH. Ahmad Dahlan No. 20, Yogyakarta',
-        'Senin–Sabtu · Pendaftaran 07.00–12.00 WIB · Poli & Kemoterapi 08.00–15.00 WIB',
+        'SIKARAMU-01',
+        '',
+        'Layanan Kanker & Kemoterapi Rawat Jalan',
+        'Layanan kemoterapi rawat jalan yang humanis, aman, terstandar klinis, dan ramah pasien lanjut usia beserta keluarga pendamping.',
+        'SIKARAMU (Sistem Informasi Kanker Rawat Jalan) membantu pemantauan efek samping kemoterapi CTCAE v5.0 antar siklus, pencatatan tanda vital pra-kemo, verifikasi obat BPJS/Fornas, serta konsultasi cepat dengan Dokter, Perawat, dan Apoteker.',
+        '',
+        '',
         JSON.stringify([
           'Pemantauan Grafik Efek Samping CTCAE v5.0 per Siklus Kemoterapi',
-          'Pendampingan Tim Terpadu Dokter, Perawat & Apoteker Onkologi',
+          'Pendampingan Tim Terpadu Dokter, Perawat & Apoteker',
           'Verifikasi Regimen & Obat Kemoterapi Terjamin BPJS / Fornas',
-          'Lapor Keluhan & Konsultasi WhatsApp Ramah Lansia 1-Klik'
+          'Lapor Keluhan & Konsultasi Ramah Lansia'
         ]),
         'Sistem',
         nowStr,
         '',
-        '(0274) 512653 / IGD 24 Jam',
-        'Unit Onkologi & Layanan SIKARAMU',
+        '',
+        'Layanan SIKARAMU',
         'Pendampingan kemoterapi rawat jalan yang aman, ramah lansia, dan terhubung langsung dengan Dokter, Perawat, serta Apoteker.'
       ]
     ];
@@ -612,7 +612,7 @@ function seedInitialRows_(sheet, sheetName, nowStr, todayStr) {
         'Tanda Bahaya',
         'Kapan Harus Segera ke IGD Saat Menjalani Kemoterapi?',
         'Kenali tanda bahaya demam tinggi ≥ 38°C atau muntah hebat yang butuh pertolongan segera.',
-        'Segera hubungi Poli Kanker atau langsung menuju IGD RS Muhammadiyah bila muncul tanda berikut:\n• Demam suhu ≥ 38°C atau menggigil hebat.\n• Muntah atau diare berat tidak berhenti lebih dari 24 jam.\n• Sesak napas, nyeri dada, atau perdarahan tidak berhenti.\n• Sariawan hebat hingga tidak bisa menelan air sama sekali.',
+        'Segera hubungi layanan kesehatan atau langsung menuju IGD terdekat bila muncul tanda berikut:\n• Demam suhu ≥ 38°C atau menggigil hebat.\n• Muntah atau diare berat tidak berhenti lebih dari 24 jam.\n• Sesak napas, nyeri dada, atau perdarahan tidak berhenti.\n• Sariawan hebat hingga tidak bisa menelan air sama sekali.',
         '',
         '081200000001',
         todayStr,

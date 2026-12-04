@@ -649,7 +649,7 @@
   }
 
   function getHospitalHeroIllustrationSvg() {
-    return '<svg viewBox="0 0 420 220" width="100%" style="display:block;background:linear-gradient(145deg,#DCFCE7 0%,#E8F8F0 55%,#FFFFFF 100%);" role="img" aria-label="Ilustrasi Unit Onkologi RS Muhammadiyah">' +
+    return '<svg viewBox="0 0 420 220" width="100%" style="display:block;background:linear-gradient(145deg,#DCFCE7 0%,#E8F8F0 55%,#FFFFFF 100%);" role="img" aria-label="Ilustrasi Layanan SIKARAMU">' +
       '<circle cx="355" cy="48" r="24" fill="#FDE68A"/>' +
       '<circle cx="355" cy="48" r="15" fill="#F59E0B" opacity="0.85"/>' +
       '<rect x="65" y="64" width="230" height="126" rx="12" fill="#FFFFFF" stroke="#B7EBD6" stroke-width="2"/>' +
@@ -755,7 +755,6 @@
     var body = mediaTop +
       '<div style="margin-bottom:10px;"><span class="badge badge-emerald">' + escHtml(art.kategori) + '</span> <span class="cell-sub" style="margin-left:6px;">' + escHtml(art.tanggalTerbit) + '</span></div>' +
       '<div style="font-size:16px;line-height:1.75;color:#1E293B;white-space:pre-line;">' + escHtml(art.isiLengkap) + '</div>' +
-      (art.nomorKontak ? '<div class="info-banner" style="margin-top:16px;">Informasi &amp; Konsultasi Poli: <strong>' + escHtml(art.nomorKontak) + '</strong></div>' : '') +
       '<div style="display:flex;justify-content:flex-end;margin-top:14px;"><button type="button" class="btn btn-primary" data-action="close-modal">Tutup Artikel</button></div>';
     openModal(art.judul, body);
   }
@@ -784,19 +783,19 @@
 
     var data = APP.publicLanding || {
       hospital: {
-        heroJudul: 'Unit Onkologi & Layanan SIKARAMU',
+        heroJudul: 'Layanan SIKARAMU',
         heroSubjudul: 'Pendampingan kemoterapi rawat jalan yang aman, ramah lansia, dan terhubung langsung dengan Dokter, Perawat, serta Apoteker.',
-        namaRumahSakit: 'RS PKU Muhammadiyah — Unit Onkologi Terpadu',
-        unitLayanan: 'Poli Penyakit Dalam Konsultan Hemato-Onkologi & Ruang Kemoterapi Rawat Jalan',
-        deskripsiRS: 'Layanan kemoterapi rawat jalan yang humanis, aman, terstandar klinis onkologi, dan ramah pasien lanjut usia.',
+        namaRumahSakit: '',
+        unitLayanan: 'Layanan Kanker & Kemoterapi Rawat Jalan',
+        deskripsiRS: 'Layanan kemoterapi rawat jalan yang humanis, aman, terstandar klinis, dan ramah pasien lanjut usia.',
         deskripsiAplikasi: 'SIKARAMU membantu pemantauan efek samping kemoterapi CTCAE v5.0 antar siklus, tanda vital pra-kemo, verifikasi obat BPJS, serta konsultasi cepat.',
-        alamatRS: 'Jl. KH. Ahmad Dahlan No. 20, Yogyakarta',
-        jamOperasional: 'Senin–Sabtu · 07.00–15.00 WIB',
-        hotlineIgd: '(0274) 512653 / IGD 24 Jam',
+        alamatRS: '',
+        jamOperasional: '',
+        hotlineIgd: '',
         bannerUrl: '',
         keunggulan: [
           'Pemantauan Grafik Efek Samping CTCAE v5.0 per Siklus Kemoterapi',
-          'Pendampingan Tim Terpadu Dokter, Perawat & Apoteker Onkologi',
+          'Pendampingan Tim Terpadu Dokter, Perawat & Apoteker',
           'Verifikasi Regimen & Obat Kemoterapi Terjamin BPJS / Fornas',
           'Lapor Keluhan & Konsultasi Ramah Lansia'
         ]
@@ -804,7 +803,7 @@
       team: {
         dokter: [{ namaLengkap: 'dr. Ahmad Fauzi, Sp.PD-KHOM', peran: 'Dokter', spesialisasiJadwal: 'Konsultan Hemato-Onkologi Medik · Senin–Kamis 08.00–13.00 WIB', fotoUrl: '' }],
         perawat: [{ namaLengkap: 'Ns. Dewi Lestari, S.Kep', peran: 'Perawat', spesialisasiJadwal: 'Perawat Kemoterapi & Edukasi · Senin–Sabtu 07.30–14.30 WIB', fotoUrl: '' }],
-        apoteker: [{ namaLengkap: 'apt. Rina Kartika, S.Farm', peran: 'Apoteker', spesialisasiJadwal: 'Apoteker Farmasi Onkologi · Senin–Sabtu 08.00–15.00 WIB', fotoUrl: '' }]
+        apoteker: [{ namaLengkap: 'apt. Rina Kartika, S.Farm', peran: 'Apoteker', spesialisasiJadwal: 'Apoteker Farmasi Klinis · Senin–Sabtu 08.00–15.00 WIB', fotoUrl: '' }]
       },
       stats: { dokterCount: 1, perawatCount: 1, apotekerCount: 1, eduCount: 0, bpjsDrugCount: 20 },
       waContacts: [],
@@ -815,14 +814,15 @@
     var rs = data.hospital || {};
     var team = data.team || { dokter: [], perawat: [], apoteker: [] };
     var stats = data.stats || { dokterCount: 0, perawatCount: 0, apotekerCount: 0, eduCount: 0, bpjsDrugCount: 0 };
-    var waList = data.waContacts || [];
     var edus = data.educations || [];
     var arts = data.articles || [];
-    var primaryWa = waList.length > 0 ? waList[0] : null;
-    var primaryWaUrl = primaryWa ? buildFormattedWaUrl(primaryWa.nomorWA, primaryWa.templatePesan, { nama: 'Pasien / Keluarga', norm: '-' }) : '';
+    var heroJudulRaw = String(rs.heroJudul || '').trim();
+    var heroJudulDisplay = (!heroJudulRaw || /unit onkologi|muhammadiyah/i.test(heroJudulRaw))
+      ? 'Layanan SIKARAMU'
+      : heroJudulRaw;
 
     var bannerBlock = rs.bannerUrl
-      ? '<div class="landing-banner-box" style="margin-bottom:16px;"><img class="landing-banner-img" src="' + escHtml(rs.bannerUrl) + '" alt="' + escHtml(rs.namaRumahSakit) + '"></div>'
+      ? '<div class="landing-banner-box" style="margin-bottom:16px;"><img class="landing-banner-img" src="' + escHtml(rs.bannerUrl) + '" alt="Ilustrasi Layanan SIKARAMU"></div>'
       : '<div class="landing-banner-box" style="margin-bottom:16px;">' + getHospitalHeroIllustrationSvg() + '</div>';
 
     var articleCardsHtml = '';
@@ -837,7 +837,6 @@
         '<div class="staff-card-body">' +
           '<div class="cell-primary" style="font-size:15px;color:#0F9D58;line-height:1.35;">' + escHtml(art.judul) + '</div>' +
           '<div style="font-size:12.5px;color:#475569;line-height:1.45;margin-bottom:8px;">' + escHtml(art.ringkasan) + '</div>' +
-          (art.nomorKontak ? '<div style="font-size:11.5px;color:#64748B;margin-bottom:8px;">Info Poli: ' + escHtml(art.nomorKontak) + '</div>' : '') +
           '<button type="button" class="staff-card-btn" data-action="read-public-article" data-id="' + escHtml(art.idArtikel) + '">Baca Artikel</button>' +
         '</div>' +
       '</div>';
@@ -866,27 +865,21 @@
       '<section id="sec-layanan" class="landing-hero-white">' +
         '<div class="landing-container landing-hero-split">' +
           '<div>' +
-            '<div style="font-size:13px;font-weight:700;color:#0E6B38;margin-bottom:6px;">' + escHtml(rs.namaRumahSakit || 'RS PKU Muhammadiyah') + '</div>' +
-            '<h1 class="landing-kbp-heading">' + escHtml(rs.heroJudul || 'Unit Onkologi & Layanan SIKARAMU') + '</h1>' +
+            '<h1 class="landing-kbp-heading">' + escHtml(heroJudulDisplay) + '</h1>' +
             '<p class="landing-kbp-sub">' + escHtml(rs.heroSubjudul || rs.deskripsiRS || 'Pendampingan kemoterapi rawat jalan yang aman dan ramah lansia.') + '</p>' +
             '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px;">' +
               '<button type="button" class="btn landing-nav-login-btn" data-action="open-auth-modal" data-id="login" style="padding:12px 24px;font-size:15px;">Masuk Aplikasi</button>' +
-              (primaryWaUrl ? '<a class="btn btn-secondary" href="' + escHtml(primaryWaUrl) + '" target="_blank" rel="noopener noreferrer" style="border-radius:999px;padding:11px 20px;font-size:14.5px;">Tanya Poli via WA</a>' : '') +
+              '<button type="button" class="btn btn-secondary" data-action="open-auth-modal" data-id="register" style="border-radius:999px;padding:11px 20px;font-size:14.5px;">Daftar Akun</button>' +
             '</div>' +
             '<div class="landing-service-grid">' +
               '<div class="landing-service-card"><div class="landing-service-ico">' + svgIcon('activity') + '</div><div><div class="cell-primary" style="color:#0F9D58;">Kemoterapi Terjadwal</div><div class="cell-sub">Antrean &amp; vital pra-kemo</div></div></div>' +
               '<div class="landing-service-card"><div class="landing-service-ico">' + svgIcon('heart') + '</div><div><div class="cell-primary" style="color:#0F9D58;">Pantauan Efek Samping</div><div class="cell-sub">Grafik per siklus terapi</div></div></div>' +
-              '<div class="landing-service-card"><div class="landing-service-ico">' + svgIcon('users') + '</div><div><div class="cell-primary" style="color:#0F9D58;">Tim Terpadu Onkologi</div><div class="cell-sub">' + escHtml(stats.dokterCount + ' Dokter · ' + stats.perawatCount + ' Perawat · ' + stats.apotekerCount + ' Apoteker') + '</div></div></div>' +
-              '<div class="landing-service-card"><div class="landing-service-ico">' + svgIcon('pill') + '</div><div><div class="cell-primary" style="color:#0F9D58;">Obat Kemo BPJS</div><div class="cell-sub">' + escHtml(stats.bpjsDrugCount) + ' daftar Fornas RS</div></div></div>' +
+              '<div class="landing-service-card"><div class="landing-service-ico">' + svgIcon('users') + '</div><div><div class="cell-primary" style="color:#0F9D58;">Tim Medis Terpadu</div><div class="cell-sub">' + escHtml(stats.dokterCount + ' Dokter · ' + stats.perawatCount + ' Perawat · ' + stats.apotekerCount + ' Apoteker') + '</div></div></div>' +
+              '<div class="landing-service-card"><div class="landing-service-ico">' + svgIcon('pill') + '</div><div><div class="cell-primary" style="color:#0F9D58;">Obat Kemo BPJS</div><div class="cell-sub">' + escHtml(stats.bpjsDrugCount) + ' daftar Fornas</div></div></div>' +
             '</div>' +
           '</div>' +
           '<div>' +
             bannerBlock +
-            '<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:16px;padding:16px;">' +
-              '<div class="cell-primary" style="color:#0E6B38;margin-bottom:4px;">Jam &amp; Lokasi Pelayanan</div>' +
-              '<div style="font-size:13.5px;color:#334155;margin-bottom:4px;">' + escHtml(rs.alamatRS || '-') + '</div>' +
-              '<div style="font-size:13px;color:#475569;">' + escHtml(rs.jamOperasional || '-') + '</div>' +
-            '</div>' +
           '</div>' +
         '</div>' +
       '</section>' +
@@ -915,7 +908,7 @@
         '<div class="landing-container">' +
           '<div class="landing-sec-head">' +
             '<div><h2 class="landing-sec-title">Dokter, Perawat &amp; Apoteker</h2>' +
-            '<p class="landing-sec-sub">Tim aktif Unit Onkologi RS Muhammadiyah</p></div>' +
+            '<p class="landing-sec-sub">Tim medis aktif pendamping pasien</p></div>' +
             '<div class="team-filter-tabs">' +
               '<button type="button" class="team-filter-btn' + (tTab === 'Semua' ? ' active' : '') + '" data-action="filter-landing-team" data-id="Semua">Semua (' + (team.dokter.length + team.perawat.length + team.apoteker.length) + ')</button>' +
               '<button type="button" class="team-filter-btn' + (tTab === 'Dokter' ? ' active' : '') + '" data-action="filter-landing-team" data-id="Dokter">Dokter (' + team.dokter.length + ')</button>' +
@@ -923,7 +916,7 @@
               '<button type="button" class="team-filter-btn' + (tTab === 'Apoteker' ? ' active' : '') + '" data-action="filter-landing-team" data-id="Apoteker">Apoteker (' + team.apoteker.length + ')</button>' +
             '</div>' +
           '</div>' +
-          '<div class="landing-grid-4">' + buildPublicTeamCardsHtml(team, tTab, primaryWaUrl) + '</div>' +
+          '<div class="landing-grid-4">' + buildPublicTeamCardsHtml(team, tTab, '') + '</div>' +
         '</div>' +
       '</section>' +
 
@@ -937,28 +930,20 @@
         '<div class="landing-grid-4">' + eduCardsHtml + '</div>' +
       '</div></section>' : '') +
 
-      '<footer id="sec-rs" class="landing-footer-mint">' +
+      '<footer class="landing-footer-mint">' +
         '<div class="landing-container">' +
           '<div class="landing-footer-cols">' +
             '<div>' +
-              '<h3 class="landing-footer-title">' + escHtml(rs.namaRumahSakit || 'RS PKU Muhammadiyah') + '</h3>' +
-              '<p style="margin:0;font-size:13.5px;line-height:1.55;">' + escHtml(rs.unitLayanan || 'Unit Onkologi Terpadu') + '</p>' +
+              '<h3 class="landing-footer-title">SIKARAMU</h3>' +
+              '<p style="margin:0;font-size:13.5px;line-height:1.55;">Sistem Informasi Kanker Rawat Jalan untuk pemantauan terapi dan pendampingan pasien secara terpadu.</p>' +
             '</div>' +
             '<div>' +
               '<h4 class="landing-footer-title">Menu Cepat</h4>' +
               '<ul class="landing-footer-list">' +
                 '<li><a href="#topLanding">Beranda</a></li>' +
-                '<li><a href="#sec-layanan">Unit Onkologi</a></li>' +
+                '<li><a href="#sec-layanan">Layanan</a></li>' +
                 '<li><a href="#sec-tim">Tim Medis</a></li>' +
                 '<li><a href="#sec-artikel">Artikel Kanker</a></li>' +
-              '</ul>' +
-            '</div>' +
-            '<div>' +
-              '<h4 class="landing-footer-title">Hubungi Kami</h4>' +
-              '<ul class="landing-footer-list">' +
-                '<li>' + escHtml(rs.alamatRS || '-') + '</li>' +
-                '<li>Jam: ' + escHtml(rs.jamOperasional || '-') + '</li>' +
-                '<li>Hotline / IGD: ' + escHtml(rs.hotlineIgd || '-') + '</li>' +
               '</ul>' +
             '</div>' +
             '<div>' +
@@ -969,11 +954,9 @@
               '</div>' +
             '</div>' +
           '</div>' +
-          '<div style="text-align:center;font-size:12.5px;padding-top:16px;color:#14532D;">SIKARAMU — Unit Onkologi RS Muhammadiyah</div>' +
+          '<div style="text-align:center;font-size:12.5px;padding-top:16px;color:#14532D;">SIKARAMU — Sistem Informasi Kanker Rawat Jalan</div>' +
         '</div>' +
-      '</footer>' +
-
-      (primaryWaUrl ? '<a class="floating-wa-btn" href="' + escHtml(primaryWaUrl) + '" target="_blank" rel="noopener noreferrer" title="Chat WhatsApp Resmi RS" aria-label="Chat WhatsApp Resmi RS">' + svgIcon('message', 'svg-icon-lg') + '</a>' : '');
+      '</footer>';
   }
 
   function switchAuthTab(tabId) {
@@ -1448,7 +1431,7 @@
     var profile = (APP.metrics && APP.metrics.patientProfile) ? APP.metrics.patientProfile : null;
     var noRM = profile && profile.noRM ? profile.noRM : (APP.user ? APP.user.username : '-');
     var nama = APP.user ? APP.user.namaLengkap : 'Pasien';
-    var txt = String(contactObj.templatePesan || 'Assalamu\'alaikum RS Muhammadiyah, saya {NAMA} (No. RM: {NORM}).')
+    var txt = String(contactObj.templatePesan || 'Assalamu\'alaikum, saya {NAMA} (No. RM: {NORM}).')
       .replace(/\{NAMA\}/g, nama)
       .replace(/\{NORM\}/g, noRM)
       .replace(/\{KEBUTUHAN\}/g, contactObj.namaKebutuhan || '');
@@ -1674,7 +1657,7 @@
       '</button>';
     }
 
-    var fd = APP.featuredDoctor || { nama: 'Tim Onkologi Muhammadiyah', subjudul: 'Poli Kanker Rawat Jalan', info1: '-', info2: '-' };
+    var fd = APP.featuredDoctor || { nama: 'Tim Medis SIKARAMU', subjudul: 'Layanan Kanker Rawat Jalan', info1: '-', info2: '-' };
     var initials = String(fd.nama || 'DR').replace(/[^A-Za-z ]/g, '').trim().slice(0, 2).toUpperCase() || 'DR';
 
     var leftCol = '<div>' +
@@ -1821,8 +1804,8 @@
 
     var rightCol = '<aside class="right-rail-card">' +
       '<div class="hospital-banner">' +
-        '<div style="font-size:11px;opacity:0.9;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;">SIKARAMU Muhammadiyah</div>' +
-        '<div style="font-size:16px;font-weight:800;margin-top:4px;">' + (role === 'Apoteker' ? 'Farmasi Onkologi' : 'Poli Onkologi Rawat Jalan') + '</div>' +
+        '<div style="font-size:11px;opacity:0.9;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;">SIKARAMU</div>' +
+        '<div style="font-size:16px;font-weight:800;margin-top:4px;">' + (role === 'Apoteker' ? 'Layanan Farmasi' : 'Layanan Kanker Rawat Jalan') + '</div>' +
         '<div style="font-size:12px;opacity:0.92;margin-top:4px;">Pemantauan kemoterapi terstandar CTCAE v5.0 & Klaim BPJS Fornas.</div>' +
       '</div>' +
       '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">' +
@@ -2091,7 +2074,7 @@
 
     var html = elderBackBtnHtml() + '<div class="page-header">' +
       '<div><h1 class="page-title">' + (role === 'Admin' ? 'Pantauan Telekonsultasi Chat & WhatsApp' : (isPatient ? 'Hubungi RS via WhatsApp & Chat Langsung' : 'Telekomunikasi Konsultasi Langsung')) + '</h1>' +
-      '<p class="page-desc">' + (isPatient ? 'Klik tombol WhatsApp di bawah untuk langsung terhubung ke nomor resmi RS Muhammadiyah dengan pesan otomatis, atau kirim chat di bawahnya.' : 'Terhubung antara Pasien, Perawat, Dokter, Apoteker, dan pantauan Admin (auto-refresh tiap 12 detik).') + '</p></div>' +
+      '<p class="page-desc">' + (isPatient ? 'Klik tombol WhatsApp di bawah untuk langsung terhubung dengan pesan otomatis, atau kirim chat di bawahnya.' : 'Terhubung antara Pasien, Perawat, Dokter, Apoteker, dan pantauan Admin (auto-refresh tiap 12 detik).') + '</p></div>' +
       '<button type="button" class="btn btn-secondary btn-sm" data-action="chat-manual-refresh">Segarkan Chat</button>' +
     '</div>';
 
@@ -2775,7 +2758,7 @@
         ? '<a class="btn btn-danger" style="margin-top:10px;padding:12px 18px;font-size:15px;" href="' + escHtml(buildFormattedWaUrl(igdContact)) + '" target="_blank" rel="noopener noreferrer">' + svgIcon('message') + '<span>HUBUNGI IGD / POLI VIA WHATSAPP SEKARANG</span></a>'
         : '';
       urgentWaBtn = '<div class="alert-banner" style="font-size:14.5px;flex-direction:column;">' +
-        '<div><strong>PERHATIAN KELUHAN BERAT:</strong> Setelah mengirim laporan ini, harap segera hubungi RS Muhammadiyah atau datang ke IGD terdekat.</div>' +
+        '<div><strong>PERHATIAN KELUHAN BERAT:</strong> Setelah mengirim laporan ini, harap segera hubungi layanan kesehatan Anda atau datang ke IGD terdekat.</div>' +
         waBtnHtml + '</div>';
     }
 
@@ -3043,7 +3026,7 @@
 
     var html = '<div class="page-header">' +
       '<div><h1 class="page-title">Master Data Pasien Kanker</h1>' +
-      '<p class="page-desc">Daftar rekam medis pasien rawat jalan Muhammadiyah.</p></div>' +
+      '<p class="page-desc">Daftar rekam medis pasien kanker rawat jalan.</p></div>' +
       (role === 'Admin' ? '<button type="button" class="btn btn-primary" data-action="open-patient-modal">' + svgIcon('plus') + '<span>Tambah Pasien Baru</span></button>' : '') +
     '</div>';
 
@@ -3729,10 +3712,10 @@
     if (normWa.indexOf('0') === 0) normWa = '62' + normWa.slice(1);
     var defaultJenis = kind === 'tele' ? 'Tele-konseling Farmakoterapi' : (kind === 'reminder' ? 'Pengingat Personal & Rekonsiliasi' : 'Edukasi & Rujukan Finansial');
     var defaultMsg = kind === 'tele'
-      ? ('Assalamu\'alaikum Bapak/Ibu ' + patName + ', saya ' + APP.user.namaLengkap + ' dari Farmasi Onkologi RS Muhammadiyah ingin menjadwalkan tele-konseling farmakoterapi terkait kondisi terapi Anda.')
+      ? ('Assalamu\'alaikum Bapak/Ibu ' + patName + ', saya ' + APP.user.namaLengkap + ' dari Tim Farmasi SIKARAMU ingin menjadwalkan tele-konseling farmakoterapi terkait kondisi terapi Anda.')
       : (kind === 'reminder'
-        ? ('Assalamu\'alaikum Bapak/Ibu ' + patName + ', pengingat jadwal minum obat kemoterapi/suportif dari Farmasi RS Muhammadiyah. Mohon ikuti aturan pakai & jeda minum obat sesuai etiket.')
-        : ('Assalamu\'alaikum Bapak/Ibu ' + patName + ', berikut materi panduan perawatan & penggunaan obat selama kemoterapi dari Farmasi Onkologi RS Muhammadiyah.'));
+        ? ('Assalamu\'alaikum Bapak/Ibu ' + patName + ', pengingat jadwal minum obat kemoterapi/suportif dari Tim Farmasi SIKARAMU. Mohon ikuti aturan pakai & jeda minum obat sesuai etiket.')
+        : ('Assalamu\'alaikum Bapak/Ibu ' + patName + ', berikut materi panduan perawatan & penggunaan obat selama kemoterapi dari Tim Farmasi SIKARAMU.'));
 
     var waBtn = normWa
       ? '<a class="btn btn-emerald" href="https://wa.me/' + encodeURIComponent(normWa) + '?text=' + encodeURIComponent(defaultMsg) + '" target="_blank" rel="noopener noreferrer">' + svgIcon('message') + '<span>Kirim Pesan via WhatsApp</span></a>'
@@ -4045,21 +4028,21 @@
       '<form id="inlineHospProfForm" oninput="this.dataset.dirty=\'1\'" onsubmit="event.preventDefault(); submitHospitalProfileForm(this);">' +
         '<div class="form-grid-2">' +
           '<div class="form-group"><label class="form-label">Judul Utama Hero Beranda *</label><input name="heroJudul" class="form-control" required value="' + escHtml(rsProf.heroJudul || '') + '"></div>' +
-          '<div class="form-group"><label class="form-label">Nama Rumah Sakit / Unit *</label><input name="namaRumahSakit" class="form-control" required value="' + escHtml(rsProf.namaRumahSakit || '') + '"></div>' +
+          '<div class="form-group"><label class="form-label">Nama Rumah Sakit / Unit (Opsional)</label><input name="namaRumahSakit" class="form-control" value="' + escHtml(rsProf.namaRumahSakit || '') + '"></div>' +
         '</div>' +
         '<div class="form-group"><label class="form-label">Subjudul Hero Beranda (Ramah Lansia)</label><textarea name="heroSubjudul" class="form-control" rows="2">' + escHtml(rsProf.heroSubjudul || '') + '</textarea></div>' +
-        '<div class="form-group"><label class="form-label">Unit Layanan Onkologi *</label><input name="unitLayanan" class="form-control" required value="' + escHtml(rsProf.unitLayanan || '') + '"></div>' +
+        '<div class="form-group"><label class="form-label">Unit Layanan *</label><input name="unitLayanan" class="form-control" required value="' + escHtml(rsProf.unitLayanan || '') + '"></div>' +
         buildImageFieldHtml('Foto / Banner Utama Beranda (Upload Foto atau Link Drive)', 'bannerUrl', rsProf.bannerUrl || '', 'inlineHospBannerPrev', 'https://drive.google.com/file/d/.../view') +
         '<div class="form-grid-3">' +
-          '<div class="form-group"><label class="form-label">Alamat RS</label><input name="alamatRS" class="form-control" value="' + escHtml(rsProf.alamatRS || '') + '"></div>' +
-          '<div class="form-group"><label class="form-label">Jam Layanan</label><input name="jamOperasional" class="form-control" value="' + escHtml(rsProf.jamOperasional || '') + '"></div>' +
-          '<div class="form-group"><label class="form-label">Hotline / IGD</label><input name="hotlineIgd" class="form-control" value="' + escHtml(rsProf.hotlineIgd || '') + '"></div>' +
+          '<div class="form-group"><label class="form-label">Alamat RS (Opsional)</label><input name="alamatRS" class="form-control" value="' + escHtml(rsProf.alamatRS || '') + '"></div>' +
+          '<div class="form-group"><label class="form-label">Jam Layanan (Opsional)</label><input name="jamOperasional" class="form-control" value="' + escHtml(rsProf.jamOperasional || '') + '"></div>' +
+          '<div class="form-group"><label class="form-label">Hotline / IGD (Opsional)</label><input name="hotlineIgd" class="form-control" value="' + escHtml(rsProf.hotlineIgd || '') + '"></div>' +
         '</div>' +
         '<div class="form-grid-2">' +
-          '<div class="form-group"><label class="form-label">Deskripsi Pelayanan RS</label><textarea name="deskripsiRS" class="form-control" rows="2">' + escHtml(rsProf.deskripsiRS || '') + '</textarea></div>' +
+          '<div class="form-group"><label class="form-label">Deskripsi Pelayanan</label><textarea name="deskripsiRS" class="form-control" rows="2">' + escHtml(rsProf.deskripsiRS || '') + '</textarea></div>' +
           '<div class="form-group"><label class="form-label">Tentang Aplikasi SIKARAMU *</label><textarea name="deskripsiAplikasi" class="form-control" rows="2" required>' + escHtml(rsProf.deskripsiAplikasi || '') + '</textarea></div>' +
         '</div>' +
-        '<div class="form-group"><label class="form-label">Poin Layanan Unggulan Unit Onkologi (1 baris = 1 poin)</label><textarea name="keunggulanText" class="form-control" rows="3">' + escHtml(unggulStr) + '</textarea></div>' +
+        '<div class="form-group"><label class="form-label">Poin Layanan Unggulan (1 baris = 1 poin)</label><textarea name="keunggulanText" class="form-control" rows="3">' + escHtml(unggulStr) + '</textarea></div>' +
         '<div style="display:flex;justify-content:flex-end;"><button type="submit" id="saveHospProfBtnInline" class="btn btn-primary">Simpan Perubahan Beranda</button></div>' +
       '</form></div>';
 
@@ -4757,7 +4740,7 @@
         '</select></div>' +
       '</div>' +
       '<div class="form-group"><label class="form-label">Format Pesan Otomatis (Gunakan {NAMA} & {NORM}) *</label>' +
-      '<textarea name="templatePesan" class="form-control" rows="3" required>' + escHtml(w.templatePesan || 'Assalamu\'alaikum RS Muhammadiyah, saya {NAMA} (No. RM: {NORM}) ingin menanyakan...') + '</textarea></div>' +
+      '<textarea name="templatePesan" class="form-control" rows="3" required>' + escHtml(w.templatePesan || 'Assalamu\'alaikum, saya {NAMA} (No. RM: {NORM}) ingin menanyakan...') + '</textarea></div>' +
       '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;">' +
         '<button type="button" class="btn btn-secondary" data-action="close-modal">Batal</button>' +
         '<button type="submit" id="saveWaContactBtn" class="btn btn-primary">Simpan Kontak WA RS</button>' +
@@ -4813,7 +4796,7 @@
       '<div class="form-group"><label class="form-label">Pilih Tingkat Keparahan (Grade CTCAE v5.0) *</label>' +
       '<input type="hidden" id="ctcaeGradeValue" name="grade" value="">' +
       '<div id="ctcaeGradeContainer" class="ctcae-grade-list"><div class="cell-sub">Pilih kategori gejala terlebih dahulu.</div></div></div>' +
-      '<div id="ctcaeUrgentAlert" class="alert-banner hidden">' + svgIcon('alert') + '<div><strong>Peringatan Gejala Berat (Grade ≥ 3):</strong> Segera ke IGD atau hubungi Poli Kanker RS Muhammadiyah bila gejala memburuk.</div></div>' +
+      '<div id="ctcaeUrgentAlert" class="alert-banner hidden">' + svgIcon('alert') + '<div><strong>Peringatan Gejala Berat (Grade ≥ 3):</strong> Segera ke IGD terdekat atau hubungi layanan kesehatan Anda bila gejala memburuk.</div></div>' +
       '<div class="form-group"><label class="form-label">Ceritakan Keluhan *</label><textarea name="keluhanPasien" class="form-control" rows="2" required></textarea></div>' +
       (!isPatient ? '<div class="form-group"><label class="form-label">Tindak Lanjut Medis</label><input name="tindakLanjut" class="form-control"></div>' : '') +
       '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">' +
@@ -5094,17 +5077,17 @@
     var unggulText = Array.isArray(rs.keunggulan) ? rs.keunggulan.join('\n') : '';
     var body = '<form id="hospitalProfForm" onsubmit="event.preventDefault(); submitHospitalProfileForm(this);">' +
       '<div class="form-grid-2">' +
-        '<div class="form-group"><label class="form-label">Judul Hero Beranda *</label><input name="heroJudul" class="form-control" required value="' + escHtml(rs.heroJudul || 'Unit Onkologi & Layanan SIKARAMU') + '"></div>' +
-        '<div class="form-group"><label class="form-label">Nama Rumah Sakit / Unit *</label><input name="namaRumahSakit" class="form-control" required value="' + escHtml(rs.namaRumahSakit || '') + '"></div>' +
+        '<div class="form-group"><label class="form-label">Judul Hero Beranda *</label><input name="heroJudul" class="form-control" required value="' + escHtml(rs.heroJudul || 'Layanan SIKARAMU') + '"></div>' +
+        '<div class="form-group"><label class="form-label">Nama Rumah Sakit / Unit (Opsional)</label><input name="namaRumahSakit" class="form-control" value="' + escHtml(rs.namaRumahSakit || '') + '"></div>' +
       '</div>' +
       '<div class="form-group"><label class="form-label">Subjudul Singkat Hero Beranda</label><textarea name="heroSubjudul" class="form-control" rows="2">' + escHtml(rs.heroSubjudul || '') + '</textarea></div>' +
       '<div class="form-group"><label class="form-label">Nama Poli / Unit Layanan *</label><input name="unitLayanan" class="form-control" required value="' + escHtml(rs.unitLayanan || '') + '"></div>' +
       '<div class="form-grid-3">' +
         '<div class="form-group"><label class="form-label">Alamat Rumah Sakit</label><input name="alamatRS" class="form-control" value="' + escHtml(rs.alamatRS || '') + '"></div>' +
         '<div class="form-group"><label class="form-label">Jam Operasional Poli</label><input name="jamOperasional" class="form-control" value="' + escHtml(rs.jamOperasional || '') + '"></div>' +
-        '<div class="form-group"><label class="form-label">Hotline / IGD RS</label><input name="hotlineIgd" class="form-control" placeholder="(0274) 512653 / IGD 24 Jam" value="' + escHtml(rs.hotlineIgd || '') + '"></div>' +
+        '<div class="form-group"><label class="form-label">Hotline / IGD (Opsional)</label><input name="hotlineIgd" class="form-control" placeholder="Kosongkan untuk penggunaan lintas RS" value="' + escHtml(rs.hotlineIgd || '') + '"></div>' +
       '</div>' +
-      buildImageFieldHtml('Foto/Banner Unit Onkologi (Upload atau Link Drive)', 'bannerUrl', rs.bannerUrl || '', 'modalHospBannerPrev', 'https://drive.google.com/file/d/.../view') +
+      buildImageFieldHtml('Foto/Banner Layanan (Upload atau Link Drive)', 'bannerUrl', rs.bannerUrl || '', 'modalHospBannerPrev', 'https://drive.google.com/file/d/.../view') +
       '<div class="form-group"><label class="form-label">Deskripsi Pelayanan Rumah Sakit</label><textarea name="deskripsiRS" class="form-control" rows="2">' + escHtml(rs.deskripsiRS || '') + '</textarea></div>' +
       '<div class="form-group"><label class="form-label">Tentang Aplikasi SIKARAMU *</label><textarea name="deskripsiAplikasi" class="form-control" rows="2" required>' + escHtml(rs.deskripsiAplikasi || '') + '</textarea></div>' +
       '<div class="form-group"><label class="form-label">Poin Layanan Unggulan (1 baris = 1 poin)</label><textarea name="keunggulanText" class="form-control" rows="3">' + escHtml(unggulText) + '</textarea></div>' +
@@ -5270,7 +5253,7 @@
     var d = APP.currentReportData;
     if (!d) { showToast('Klik "Muat Rekap" terlebih dahulu.', 'warning'); return; }
     var lines = [
-      ['LAPORAN SIKARAMU - POLI KANKER RAWAT JALAN MUHAMMADIYAH'],
+      ['LAPORAN SIKARAMU - LAYANAN KANKER RAWAT JALAN'],
       ['Periode', d.dateFrom + ' s/d ' + d.dateTo, 'Dibuat Pada', d.generatedAt],
       [],
       ['REKAP KUNJUNGAN POLI'],
@@ -5308,7 +5291,7 @@
     if (!d) { showToast('Klik "Muat Rekap" terlebih dahulu.', 'warning'); return; }
     document.getElementById('printReportArea').innerHTML =
       '<div style="border-bottom:2px solid #2FA4A4;padding-bottom:8px;margin-bottom:12px;">' +
-      '<h2 style="margin:0;color:#2FA4A4;">SIKARAMU — Poli Kanker Rawat Jalan Muhammadiyah</h2>' +
+      '<h2 style="margin:0;color:#2FA4A4;">SIKARAMU — Layanan Kanker Rawat Jalan</h2>' +
       '<div style="font-size:12px;">Periode: ' + escHtml(d.dateFrom) + ' s/d ' + escHtml(d.dateTo) + ' · Dicetak: ' + escHtml(d.generatedAt) + '</div></div>' +
       buildReportPreviewHtml(d);
     window.print();
@@ -5511,7 +5494,7 @@
       var sc = null;
       for (var s = 0; s < list.length; s++) { if (list[s].idJadwal === id) { sc = list[s]; break; } }
       if (!sc || !sc.noWA) { showToast('Nomor WhatsApp pasien belum tersedia.', 'warning'); return; }
-      var msg = 'Assalamu\'alaikum Wr. Wb. Bapak/Ibu ' + sc.namaPasien + ', kami dari Poli Kanker Rawat Jalan Muhammadiyah (SIKARAMU) mengingatkan jadwal ' + sc.jenisAgenda + ' Anda pada tanggal ' + sc.tanggal + ' pukul ' + sc.jam + ' WIB bersama ' + sc.dokterPJ + '. Catatan: ' + sc.catatan + '.';
+      var msg = 'Assalamu\'alaikum Wr. Wb. Bapak/Ibu ' + sc.namaPasien + ', kami dari layanan SIKARAMU mengingatkan jadwal ' + sc.jenisAgenda + ' Anda pada tanggal ' + sc.tanggal + ' pukul ' + sc.jam + ' WIB bersama ' + sc.dokterPJ + '. Catatan: ' + sc.catatan + '.';
       window.open('https://wa.me/' + encodeURIComponent(sc.noWA) + '?text=' + encodeURIComponent(msg), '_blank', 'noopener,noreferrer');
       sc.statusWA = 'Sudah Dikirim';
       renderSchedulesView(APP.cache[key]);

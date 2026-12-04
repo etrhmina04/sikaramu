@@ -248,7 +248,7 @@ var COL_OBAT_BPJS = {
 function doGet() {
   return HtmlService.createTemplateFromFile('index')
     .evaluate()
-    .setTitle('SIKARAMU — Sistem Informasi Kanker Rawat Jalan Muhammadiyah')
+    .setTitle('SIKARAMU — Sistem Informasi Kanker Rawat Jalan')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
@@ -548,7 +548,7 @@ function dispatchAutoNotification_(ss, targetSpec, subject, bodyText) {
 
     for (var e = 0; e < emails.length; e++) {
       try {
-        MailApp.sendEmail(emails[e], '[SIKARAMU] ' + subject, bodyText + '\n\n--\nSIKARAMU — Poli Onkologi RS Muhammadiyah');
+        MailApp.sendEmail(emails[e], '[SIKARAMU] ' + subject, bodyText + '\n\n--\nSIKARAMU — Sistem Informasi Kanker Rawat Jalan');
       } catch (mailErr) {}
     }
 
@@ -772,7 +772,7 @@ function getDashboardBootstrap(token) {
       ];
 
       featuredDoctor = {
-        nama: activeVisit ? activeVisit.dokter : (doctors[0] || 'Tim Onkologi Muhammadiyah'),
+        nama: activeVisit ? activeVisit.dokter : (doctors[0] || 'Tim Medis SIKARAMU'),
         subjudul: 'Dokter Penanggung Jawab Onkologi',
         info1: activeVisit ? ('Antrean: ' + activeVisit.noAntrean) : 'Poli Kanker Rawat Jalan',
         info2: nextSchedule ? ('Kontrol: ' + nextSchedule.tanggal) : 'Jadwal fleksibel'
@@ -915,7 +915,7 @@ function getDashboardBootstrap(token) {
 
       featuredDoctor = {
         nama: session.peran === 'Dokter' ? session.namaLengkap : (doctors[0] || session.namaLengkap),
-        subjudul: session.peran === 'Apoteker' ? 'Unit Farmasi Onkologi SIKARAMU' : (session.peran === 'Perawat' ? 'Unit Keperawatan Poli Kanker' : 'Poli Kanker Rawat Jalan Muhammadiyah'),
+        subjudul: session.peran === 'Apoteker' ? 'Unit Farmasi SIKARAMU' : (session.peran === 'Perawat' ? 'Unit Keperawatan SIKARAMU' : 'Layanan Kanker Rawat Jalan'),
         info1: session.peran === 'Apoteker' ? (rxStatusCounts.Antre + ' resep antre · ' + rxStatusCounts.Racik + ' racik') : (visitsToday + ' kunjungan hari ini'),
         info2: session.peran === 'Dokter' ? (waitingDoctor + ' menunggu dokter') : (session.peran === 'Perawat' ? (waitingNurse + ' menunggu skrining') : (pendingPrescriptions + ' E-Resep aktif'))
       };
@@ -2391,7 +2391,7 @@ function submitCTCAEEvent(token, payload) {
       idEfekSamping: newId,
       isUrgent: grade >= 3,
       message: grade >= 3
-        ? 'Laporan tersimpan sebagai URGENT (Grade ' + grade + '). Segera hubungi Poli/IGD RS Muhammadiyah bila gejala berat berlanjut.'
+        ? 'Laporan tersimpan sebagai URGENT (Grade ' + grade + '). Segera hubungi layanan kesehatan atau IGD terdekat bila gejala berat berlanjut.'
         : 'Laporan efek samping CTCAE v5.0 berhasil disimpan.'
     };
   } catch (err) {
@@ -2831,41 +2831,41 @@ function getHospitalProfileObj_(ss) {
     var r = rows[0];
     var keunggulan = parseJsonSafe_(r[COL_PROFIL_RS.KEUNGGULAN_JSON], []);
     return {
-      kodeProfil: r[COL_PROFIL_RS.KODE] || 'RS-MUH-01',
-      namaRumahSakit: r[COL_PROFIL_RS.NAMA_RS] || 'RS PKU Muhammadiyah — Unit Onkologi Terpadu',
-      unitLayanan: r[COL_PROFIL_RS.UNIT_LAYANAN] || 'Poli Kanker & Ruang Kemoterapi Rawat Jalan',
+      kodeProfil: r[COL_PROFIL_RS.KODE] || 'SIKARAMU-01',
+      namaRumahSakit: r[COL_PROFIL_RS.NAMA_RS] || '',
+      unitLayanan: r[COL_PROFIL_RS.UNIT_LAYANAN] || 'Layanan Kanker & Kemoterapi Rawat Jalan',
       deskripsiRS: r[COL_PROFIL_RS.DESKRIPSI_RS] || '',
       deskripsiAplikasi: r[COL_PROFIL_RS.DESKRIPSI_APLIKASI] || '',
-      alamatRS: r[COL_PROFIL_RS.ALAMAT_RS] || '-',
-      jamOperasional: r[COL_PROFIL_RS.JAM_OPERASIONAL] || '-',
+      alamatRS: r[COL_PROFIL_RS.ALAMAT_RS] || '',
+      jamOperasional: r[COL_PROFIL_RS.JAM_OPERASIONAL] || '',
       keunggulan: Array.isArray(keunggulan) ? keunggulan : [],
       diubahOleh: r[COL_PROFIL_RS.DIUBAH_OLEH] || 'Sistem',
       waktuUpdate: r[COL_PROFIL_RS.WAKTU_UPDATE] || '-',
       bannerUrl: normalizeImageUrl_(r[COL_PROFIL_RS.BANNER_URL] || ''),
-      hotlineIgd: r[COL_PROFIL_RS.HOTLINE_IGD] || '(0274) 512653 / IGD 24 Jam',
-      heroJudul: r[COL_PROFIL_RS.HERO_JUDUL] || 'Unit Onkologi & Layanan SIKARAMU',
+      hotlineIgd: r[COL_PROFIL_RS.HOTLINE_IGD] || '',
+      heroJudul: r[COL_PROFIL_RS.HERO_JUDUL] || 'Layanan SIKARAMU',
       heroSubjudul: r[COL_PROFIL_RS.HERO_SUBJUDUL] || (r[COL_PROFIL_RS.DESKRIPSI_RS] || 'Pendampingan kemoterapi rawat jalan yang aman, ramah lansia, dan terhubung langsung dengan Dokter, Perawat, serta Apoteker.')
     };
   }
   return {
-    kodeProfil: 'RS-MUH-01',
-    namaRumahSakit: 'RS PKU Muhammadiyah — Unit Onkologi Terpadu',
-    unitLayanan: 'Poli Penyakit Dalam Konsultan Hemato-Onkologi & Kemoterapi Rawat Jalan',
-    deskripsiRS: 'Layanan kemoterapi rawat jalan yang humanis, aman, dan terstandar onkologi bagi pasien dan keluarga pendamping.',
+    kodeProfil: 'SIKARAMU-01',
+    namaRumahSakit: '',
+    unitLayanan: 'Layanan Kanker & Kemoterapi Rawat Jalan',
+    deskripsiRS: 'Layanan kemoterapi rawat jalan yang humanis, aman, dan terstandar bagi pasien dan keluarga pendamping.',
     deskripsiAplikasi: 'SIKARAMU membantu pemantauan efek samping kemoterapi CTCAE v5.0 antar siklus, skrining vital pra-kemo, verifikasi obat BPJS/Fornas, serta konsultasi cepat.',
-    alamatRS: 'Jl. KH. Ahmad Dahlan No. 20, Yogyakarta',
-    jamOperasional: 'Senin–Sabtu · 07.30–15.00 WIB',
+    alamatRS: '',
+    jamOperasional: '',
     keunggulan: [
       'Pemantauan Grafik Efek Samping CTCAE v5.0 per Siklus Kemoterapi',
-      'Pendampingan Tim Terpadu Dokter, Perawat & Apoteker Onkologi',
+      'Pendampingan Tim Terpadu Dokter, Perawat & Apoteker',
       'Verifikasi Regimen & Obat Kemoterapi Terjamin BPJS / Fornas',
-      'Lapor Keluhan & Konsultasi WhatsApp Ramah Lansia 1-Klik'
+      'Lapor Keluhan & Konsultasi Ramah Lansia'
     ],
     diubahOleh: 'Sistem',
     waktuUpdate: '-',
     bannerUrl: '',
-    hotlineIgd: '(0274) 512653 / IGD 24 Jam',
-    heroJudul: 'Unit Onkologi & Layanan SIKARAMU',
+    hotlineIgd: '',
+    heroJudul: 'Layanan SIKARAMU',
     heroSubjudul: 'Pendampingan kemoterapi rawat jalan yang aman, ramah lansia, dan terhubung langsung dengan Dokter, Perawat, serta Apoteker.'
   };
 }
@@ -3091,12 +3091,12 @@ function saveHospitalProfile(token, payload) {
     var alamatRS = sanitizeCell_(d.alamatRS);
     var jamOps = sanitizeCell_(d.jamOperasional);
     var bannerUrl = String(d.bannerUrl || '').trim();
-    var hotlineIgd = sanitizeCell_(d.hotlineIgd || '(0274) 512653 / IGD 24 Jam');
-    var heroJudul = sanitizeCell_(d.heroJudul || 'Unit Onkologi & Layanan SIKARAMU');
+    var hotlineIgd = sanitizeCell_(d.hotlineIgd || '');
+    var heroJudul = sanitizeCell_(d.heroJudul || 'Layanan SIKARAMU');
     var heroSubjudul = sanitizeCell_(d.heroSubjudul || deskripsiRS || '');
 
-    if (!namaRS || !unitLayanan || !deskripsiApp) {
-      return { ok: false, error: 'Nama Rumah Sakit, Unit Layanan, dan Deskripsi Aplikasi wajib diisi.' };
+    if (!unitLayanan || !deskripsiApp) {
+      return { ok: false, error: 'Unit Layanan dan Deskripsi Aplikasi wajib diisi.' };
     }
     if (bannerUrl.length > 45000) {
       return { ok: false, error: 'Ukuran gambar banner terlalu besar untuk Google Sheets. Gunakan file foto lebih kecil atau link Google Drive.' };
