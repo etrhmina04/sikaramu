@@ -1893,6 +1893,37 @@
     animation: sikaramuProgressSlide 1.3s ease-in-out infinite;
   }
 
+  .csv-upload-box {
+    background: var(--bg-app);
+    border: 1.5px dashed var(--brand-border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    transition: border-color 0.2s ease, background 0.2s ease;
+  }
+  .csv-upload-box:hover {
+    border-color: var(--brand-primary);
+    background: var(--brand-soft);
+  }
+  .csv-summary-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .csv-preview-wrap {
+    max-height: 280px;
+    overflow: auto;
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    background: #FFFFFF;
+  }
+  .csv-preview-wrap .data-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #F8FAFC;
+  }
+
   @media print {
     body > *:not(#printReportArea) { display: none !important; }
     #printReportArea { display: block !important; padding: 16px; color: #000; background: #FFF; }

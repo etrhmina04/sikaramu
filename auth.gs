@@ -823,3 +823,204 @@ function saveUserAccount(token, payload) {
     lock.releaseLock();
   }
 }
+
+function extractMaxSequentialNum_(rows, colIdx, prefix) {
+  var maxNum = 0;
+  for (var i = 0; i < rows.length; i++) {
+    var val = String(rows[i][colIdx] || '');
+    if (val.indexOf(prefix) === 0) {
+      var parsed = parseInt(val.substring(prefix.length), 10);
+      if (!isNaN(parsed) && parsed > maxNum) {
+        maxNum = parsed;
+      }
+    }
+  }
+  return maxNum;
+}
+
+function formatSequentialId_(prefix, num, padLen) {
+  var s = String(num);
+  while (s.length < padLen) {
+    s = '0' + s;
+  }
+  return prefix + s;
+}
+
+function normalizeImportRole_(rawRole) {
+  var key = String(rawRole || '').trim().toLowerCase();
+  var map = {
+    pasien: 'Pasien',
+    dokter: 'Dokter',
+    perawat: 'Perawat',
+    apoteker: 'Apoteker',
+    admin: 'Admin'
+  };
+  return map[key] || '';
+}
+
+/**
+ * Import akun login secara massal dari hasil parsing CSV oleh Admin.
+ * - Password di-hash menggunakan SHA-256 + SIKARAMU_AUTH_SALT server.
+ * - Akun peran Pasien otomatis dibuatkan profil tertaut di DataPasien.
+ * - Idempoten: username yang sudah terdaftar otomatis dilewati (skip).
+ * - Penulisan batch tunggal (setValues) + LockService + SpreadsheetApp.flush().
+ */
+function importUsersBulk(token, payload) {
+  var lock = LockService.getScriptLock();
+  try {
+    validateSession_(token, ['Admin']);
+    lock.waitLock(20000);
+
+    var d = payload || {};
+    var items = Array.isArray(d.items) ? d.items : [];
+    if (items.length === 0) {
+      return { ok: false, error: 'Tidak ada data akun untuk diimpor.' };
+    }
+    if (items.length > 250) {
+      return { ok: false, error: 'Maksimal 250 akun per sekali impor. Bagi berkas CSV menjadi beberapa bagian.' };
+    }
+
+    var ss = getSpreadsheet_();
+    var userSheet = ss.getSheetByName('Users');
+    var patSheet = ss.getSheetByName('DataPasien');
+    if (!userSheet || !patSheet) {
+      return { ok: false, error: 'Database belum diinisialisasi. Jalankan setupDatabase() di Apps Script terlebih dahulu.' };
+    }
+
+    ensureUsersProfileCols_(userSheet);
+    var userRows = getSheetRowsDisplay_(userSheet);
+    var patRows = getSheetRowsDisplay_(patSheet);
+
+    var existingUsernames = {};
+    for (var u = 0; u < userRows.length; u++) {
+      var exUname = String(userRows[u][COL_USERS.USERNAME] || '').trim().toLowerCase();
+      if (exUname) existingUsernames[exUname] = true;
+    }
+
+    var nowStr = formatNowWIB_();
+    var todayStr = formatTodayWIB_();
+    var ym = todayStr.substring(0, 7).replace('-', '');
+    var year = todayStr.substring(0, 4);
+
+    var userPrefix = 'USR-' + ym + '-';
+    var patPrefix = 'PSN-' + ym + '-';
+    var rmPrefix = 'RM-' + year + '-';
+
+    var nextUserNum = extractMaxSequentialNum_(userRows, COL_USERS.ID, userPrefix);
+    var nextPatNum = extractMaxSequentialNum_(patRows, COL_PASIEN.ID, patPrefix);
+    var nextRmNum = extractMaxSequentialNum_(patRows, COL_PASIEN.NO_RM, rmPrefix);
+
+    var newUserRows = [];
+    var newPatRows = [];
+    var skippedDetails = [];
+    var invalidDetails = [];
+
+    for (var i = 0; i < items.length; i++) {
+      var item = items[i] || {};
+      var rowNo = item.rowNumber || (i + 1);
+      var username = sanitizeCell_(item.username);
+      var namaLengkap = sanitizeCell_(item.namaLengkap || item.nama);
+      var peran = normalizeImportRole_(item.peran || item.sumber);
+      var password = String(item.password || '');
+      var noWA = normalizeWhatsApp_(item.noWhatsApp || '');
+      var email = sanitizeCell_(item.email || '');
+      var spesialisasiJadwal = sanitizeCell_(item.spesialisasiJadwal || '');
+
+      if (!username) {
+        invalidDetails.push('Baris ' + rowNo + ': Username kosong.');
+        continue;
+      }
+      if (!namaLengkap) {
+        invalidDetails.push('Baris ' + rowNo + ' (' + username + '): Nama lengkap kosong.');
+        continue;
+      }
+      if (!peran) {
+        invalidDetails.push('Baris ' + rowNo + ' (' + username + '): Peran "' + String(item.peran || item.sumber || '') + '" tidak valid.');
+        continue;
+      }
+      if (password.length < 6) {
+        invalidDetails.push('Baris ' + rowNo + ' (' + username + '): Kata sandi minimal 6 karakter.');
+        continue;
+      }
+
+      var unameKey = username.toLowerCase();
+      if (existingUsernames[unameKey]) {
+        skippedDetails.push('Baris ' + rowNo + ': Username "' + username + '" sudah terdaftar (dilewati).');
+        continue;
+      }
+      existingUsernames[unameKey] = true;
+
+      var linkedPatientId = '';
+      if (peran === 'Pasien') {
+        nextPatNum++;
+        nextRmNum++;
+        linkedPatientId = formatSequentialId_(patPrefix, nextPatNum, 3);
+        var newRM = formatSequentialId_(rmPrefix, nextRmNum, 4);
+        newPatRows.push([
+          linkedPatientId,
+          newRM,
+          '',
+          namaLengkap,
+          '',
+          '',
+          noWA,
+          '-',
+          'Dalam Evaluasi Poli Kanker',
+          '-',
+          'Tidak Ada',
+          nowStr
+        ]);
+      }
+
+      nextUserNum++;
+      var newUserId = formatSequentialId_(userPrefix, nextUserNum, 3);
+      newUserRows.push([
+        newUserId,
+        username,
+        hashPassword_(password),
+        namaLengkap,
+        peran,
+        linkedPatientId,
+        'Aktif',
+        nowStr,
+        noWA,
+        '[]',
+        '',
+        spesialisasiJadwal,
+        '',
+        '',
+        '',
+        '',
+        email
+      ]);
+    }
+
+    if (newPatRows.length > 0) {
+      patSheet.getRange(patSheet.getLastRow() + 1, 1, newPatRows.length, 12).setValues(newPatRows);
+    }
+    if (newUserRows.length > 0) {
+      userSheet.getRange(userSheet.getLastRow() + 1, 1, newUserRows.length, 17).setValues(newUserRows);
+    }
+    if (newPatRows.length > 0 || newUserRows.length > 0) {
+      SpreadsheetApp.flush();
+    }
+
+    return {
+      ok: true,
+      createdCount: newUserRows.length,
+      createdPatientsCount: newPatRows.length,
+      skippedCount: skippedDetails.length,
+      invalidCount: invalidDetails.length,
+      skippedDetails: skippedDetails.slice(0, 30),
+      invalidDetails: invalidDetails.slice(0, 30),
+      message: 'Import selesai: ' + newUserRows.length + ' akun dibuat' +
+        (newPatRows.length > 0 ? ' (' + newPatRows.length + ' profil pasien tertaut)' : '') +
+        (skippedDetails.length > 0 ? ', ' + skippedDetails.length + ' dilewati' : '') +
+        (invalidDetails.length > 0 ? ', ' + invalidDetails.length + ' tidak valid' : '') + '.'
+    };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  } finally {
+    lock.releaseLock();
+  }
+}
