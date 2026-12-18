@@ -46,12 +46,19 @@
       targetPeran: 'Perawat',
       selectedPasienId: '',
       selectedPasienName: '',
+      selectedPasienRM: '',
       selectedPasienWA: '',
+      selectedPasienCompanionWA: '',
       adminRoleFilter: '',
       search: '',
       threads: [],
-      messages: []
+      directoryPatients: [],
+      directoryLoading: false,
+      directoryError: '',
+      messages: [],
+      replyTarget: null
     },
+    chatSearchTimer: null,
     chatPollTimer: null,
     autoSyncTimer: null,
     isBgSyncing: false,
@@ -477,6 +484,7 @@
       heart: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
       user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
       send: '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
+      reply: '<polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>',
       spinner: '<circle cx="12" cy="12" r="10" stroke-opacity="0.25"/><path d="M22 12a10 10 0 0 1-10 10"/>'
     };
     return '<svg class="' + c + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (icons[name] || '') + '</svg>';
@@ -1993,14 +2001,44 @@
   };
 
   /* ==========================================================================
-   * TAB: TELEKOMUNIKASI CHAT LANGSUNG + WHATSAPP + PANTAUAN ADMIN
+   * TAB: TELEKOMUNIKASI CHAT LANGSUNG + CARI PASIEN + REPLY ALA WHATSAPP
    * ========================================================================== */
+
+  function parseChatReplyPayload(rawText) {
+    var text = String(rawText || '');
+    var m = text.match(/^\[Membalas ([^:\]\r\n]+): "([^"\r\n]*)"(?:\s+#([A-Za-z0-9-]+))?\]\r?\n([\s\S]*)$/);
+    if (!m) {
+      return { replyTo: null, body: text };
+    }
+    return {
+      replyTo: {
+        sender: m[1].trim(),
+        excerpt: m[2].trim(),
+        idPesan: m[3] ? m[3].trim() : ''
+      },
+      body: m[4]
+    };
+  }
+
+  function stripChatReplyPrefix(rawText) {
+    return parseChatReplyPayload(rawText).body;
+  }
+
+  function buildChatReplyWireText(replyTarget, bodyText) {
+    if (!replyTarget) return bodyText;
+    var safeSender = String(replyTarget.pengirimNama || 'Pengguna').replace(/[:\]\r\n]+/g, ' ').trim();
+    var cleanSrc = stripChatReplyPrefix(replyTarget.excerpt || '').replace(/\s+/g, ' ').replace(/"/g, "'").trim();
+    if (cleanSrc.length > 90) cleanSrc = cleanSrc.substring(0, 87) + '...';
+    var idPart = String(replyTarget.idPesan || '').replace(/[^A-Za-z0-9-]/g, '');
+    return '[Membalas ' + safeSender + ': "' + cleanSrc + '"' + (idPart ? ' #' + idPart : '') + ']\n' + bodyText;
+  }
 
   function initChatView() {
     var role = APP.user.peran;
     if (role === 'Pasien') {
       APP.chatState.selectedPasienId = APP.user.idPasienTerkait;
       APP.chatState.selectedPasienName = APP.user.namaLengkap;
+      APP.chatState.replyTarget = null;
       renderChatShell();
       loadChatMessages(false);
     } else {
@@ -2009,6 +2047,10 @@
       }
       renderChatShell();
       loadChatThreads(false);
+      loadChatDirectory(false);
+      if (APP.chatState.selectedPasienId) {
+        loadChatMessages(false);
+      }
     }
 
     stopChatPolling();
@@ -2016,7 +2058,8 @@
       if (APP.activeTab !== 'chat') return;
       if (APP.chatState.selectedPasienId) {
         loadChatMessages(true);
-      } else if (APP.user.peran !== 'Pasien') {
+      }
+      if (APP.user.peran !== 'Pasien') {
         loadChatThreads(true);
       }
     }, 12000);
@@ -2038,10 +2081,17 @@
           waButtonsHtml += '<a class="btn btn-emerald btn-sm" href="' + escHtml(url) + '" target="_blank" rel="noopener noreferrer">' + svgIcon('message') + '<span>WhatsApp ' + escHtml(contacts[c].namaLengkap.split(',')[0]) + '</span></a>';
         }
       }
-    } else if (cs.selectedPasienWA) {
-      var staffMsg = 'Assalamu\'alaikum Bapak/Ibu ' + cs.selectedPasienName + ', kami tim ' + role + ' Poli Kanker SIKARAMU menindaklanjuti konsultasi Anda.';
-      var patUrl = 'https://wa.me/' + encodeURIComponent(cs.selectedPasienWA) + '?text=' + encodeURIComponent(staffMsg);
-      waButtonsHtml = '<a class="btn btn-emerald btn-sm" href="' + escHtml(patUrl) + '" target="_blank" rel="noopener noreferrer">' + svgIcon('message') + '<span>Hubungi Pasien via WA</span></a>';
+    } else {
+      if (cs.selectedPasienWA) {
+        var staffMsg = 'Assalamu\'alaikum Bapak/Ibu ' + cs.selectedPasienName + ', kami tim ' + role + ' Poli Kanker SIKARAMU ingin menyampaikan informasi penting terkait perawatan Anda.';
+        var patUrl = 'https://wa.me/' + encodeURIComponent(cs.selectedPasienWA) + '?text=' + encodeURIComponent(staffMsg);
+        waButtonsHtml += '<a class="btn btn-emerald btn-sm" href="' + escHtml(patUrl) + '" target="_blank" rel="noopener noreferrer">' + svgIcon('message') + '<span>WA Pasien</span></a>';
+      }
+      if (cs.selectedPasienCompanionWA) {
+        var compMsg = 'Assalamu\'alaikum keluarga pendamping Bapak/Ibu ' + cs.selectedPasienName + ', kami tim ' + role + ' Poli Kanker SIKARAMU ingin menyampaikan informasi penting.';
+        var compUrl = 'https://wa.me/' + encodeURIComponent(cs.selectedPasienCompanionWA) + '?text=' + encodeURIComponent(compMsg);
+        waButtonsHtml += '<a class="btn btn-secondary btn-sm" href="' + escHtml(compUrl) + '" target="_blank" rel="noopener noreferrer">' + svgIcon('message') + '<span>WA Pendamping</span></a>';
+      }
     }
 
     var leftPanelHtml = '';
@@ -2055,7 +2105,7 @@
     } else {
       leftPanelHtml = '<div class="chat-thread-list">' +
         '<div style="display:flex;gap:6px;margin-bottom:6px;">' +
-          '<input id="chatThreadSearch" type="text" class="form-control" placeholder="Cari pasien..." value="' + escHtml(cs.search) + '">' +
+          '<input id="chatThreadSearch" type="text" class="form-control" placeholder="Cari nama pasien / No. RM..." value="' + escHtml(cs.search) + '">' +
           '<button type="button" class="btn btn-secondary btn-sm" data-action="chat-refresh-threads">Cari</button>' +
         '</div>' +
         (role === 'Admin'
@@ -2066,7 +2116,7 @@
               optionHtml('Apoteker', 'Unit Apoteker', cs.adminRoleFilter) +
             '</select>'
           : '') +
-        '<div id="chatThreadsContainer"><div class="cell-sub" style="padding:10px;">Memuat percakapan...</div></div>' +
+        '<div id="chatThreadsContainer"><div class="cell-sub" style="padding:10px;">Memuat daftar pasien &amp; percakapan...</div></div>' +
       '</div>';
     }
 
@@ -2077,11 +2127,16 @@
 
     var roomTitle = isPatient
       ? ('Konsultasi ke Unit ' + cs.targetPeran)
-      : (cs.selectedPasienName ? (cs.selectedPasienName + ' (' + cs.targetPeran + ')') : 'Pilih Pasien di Kiri');
+      : (cs.selectedPasienName ? (cs.selectedPasienName + (cs.selectedPasienRM ? ' · ' + cs.selectedPasienRM : '') + ' (' + cs.targetPeran + ')') : 'Cari & Pilih Pasien di Kiri');
+    var roomSubtitle = isPatient
+      ? ('Balasan dari ' + escHtml(cs.targetPeran) + ' akan muncul di sini. Klik "Balas" pada pesan mana saja untuk merespons.')
+      : (cs.selectedPasienId
+          ? 'Pesan & pemberitahuan penting langsung masuk ke akun pasien beserta notifikasi otomatis.'
+          : 'Ketik nama pasien atau No. RM di panel kiri lalu klik untuk langsung menghubungi pasien.');
 
     var html = elderBackBtnHtml() + '<div class="page-header">' +
       '<div><h1 class="page-title">' + (role === 'Admin' ? 'Pantauan Telekonsultasi Chat & WhatsApp' : (isPatient ? 'Hubungi RS via WhatsApp & Chat Langsung' : 'Telekomunikasi Konsultasi Langsung')) + '</h1>' +
-      '<p class="page-desc">' + (isPatient ? 'Klik tombol WhatsApp di bawah untuk langsung terhubung dengan pesan otomatis, atau kirim chat di bawahnya.' : 'Terhubung antara Pasien, Perawat, Dokter, Apoteker, dan pantauan Admin (auto-refresh tiap 12 detik).') + '</p></div>' +
+      '<p class="page-desc">' + (isPatient ? 'Klik tombol WhatsApp di bawah untuk langsung terhubung dengan pesan otomatis, atau kirim chat di bawahnya.' : 'Cari nama pasien untuk langsung mengirim pemberitahuan penting atau membalas konsultasi (auto-refresh tiap 12 detik).') + '</p></div>' +
       '<button type="button" class="btn btn-secondary btn-sm" data-action="chat-manual-refresh">Segarkan Chat</button>' +
     '</div>';
 
@@ -2096,23 +2151,45 @@
       '<div class="chat-room">' +
         '<div class="chat-room-header">' +
           '<div><div class="cell-primary">' + escHtml(roomTitle) + '</div>' +
-          '<div class="cell-sub">' + (isPatient ? 'Balasan dari ' + escHtml(cs.targetPeran) + ' akan muncul di sini.' : 'Admin dapat memantau & ikut mengirim arahan bila diperlukan.') + '</div></div>' +
+          '<div class="cell-sub">' + roomSubtitle + '</div></div>' +
           '<div class="action-group">' + waButtonsHtml + '</div>' +
         '</div>' +
-        '<div id="chatMessagesBox" class="chat-messages-box"><div class="cell-sub" style="text-align:center;margin:auto;">Memuat pesan...</div></div>' +
+        '<div id="chatMessagesBox" class="chat-messages-box"><div class="cell-sub" style="text-align:center;margin:auto;">' + (cs.selectedPasienId ? 'Memuat pesan...' : 'Cari nama pasien di sebelah kiri untuk mulai berkirim pesan.') + '</div></div>' +
         '<form class="chat-composer" onsubmit="event.preventDefault(); handleSendChat(this);">' +
+          '<div id="chatReplyPreviewBar"></div>' +
           (isPatient ? '<select name="lampiranGejala" class="form-control" style="margin-bottom:8px;">' + ctcaeAttachOpts + '</select>' : '') +
           '<div style="display:flex;gap:8px;">' +
-            '<input name="isiPesan" type="text" class="form-control" placeholder="Tulis pesan konsultasi..." required>' +
+            '<input id="chatMessageInput" name="isiPesan" type="text" class="form-control" placeholder="' + (isPatient ? 'Tulis pesan konsultasi...' : 'Tulis pesan konsultasi atau pemberitahuan penting untuk pasien...') + '" required>' +
             '<button type="submit" id="sendChatBtn" class="btn btn-primary">' + svgIcon('send') + '<span>Kirim</span></button>' +
           '</div>' +
         '</form>' +
       '</div></div>';
 
     document.getElementById('mainContent').innerHTML = html;
+    renderChatReplyPreview();
 
     if (!isPatient) {
       renderThreadListItems();
+      var searchInp = document.getElementById('chatThreadSearch');
+      if (searchInp) {
+        searchInp.addEventListener('input', function() {
+          APP.chatState.search = searchInp.value.trim();
+          if (APP.chatSearchTimer) clearTimeout(APP.chatSearchTimer);
+          APP.chatSearchTimer = setTimeout(function() {
+            loadChatThreads(true);
+            loadChatDirectory(false);
+          }, 350);
+        });
+        searchInp.addEventListener('keydown', function(ev) {
+          if (ev.key === 'Enter') {
+            ev.preventDefault();
+            if (APP.chatSearchTimer) clearTimeout(APP.chatSearchTimer);
+            APP.chatState.search = searchInp.value.trim();
+            loadChatThreads(false);
+            loadChatDirectory(false);
+          }
+        });
+      }
       var admSel = document.getElementById('chatAdminRoleSelect');
       if (admSel) {
         admSel.addEventListener('change', function() {
@@ -2138,9 +2215,10 @@
       var nextThr = res.threads || [];
       if (silent && JSON.stringify(cs.threads || []) === JSON.stringify(nextThr)) return;
       cs.threads = nextThr;
-      if (!cs.selectedPasienId && cs.threads.length > 0) {
+      if (!cs.selectedPasienId && !cs.search && cs.threads.length > 0) {
         cs.selectedPasienId = cs.threads[0].idPasien;
         cs.selectedPasienName = cs.threads[0].namaPasien;
+        cs.selectedPasienRM = cs.threads[0].noRM || '';
         cs.selectedPasienWA = cs.threads[0].noWAPasien || '';
         cs.targetPeran = cs.threads[0].targetPeran;
         renderChatShell();
@@ -2153,32 +2231,116 @@
     else runGas('listConsultationThreads', [APP.token, { targetPeran: cs.adminRoleFilter, search: cs.search }], null, '', onData);
   }
 
+  function loadChatDirectory(silent) {
+    if (!APP.user || APP.user.peran === 'Pasien') return;
+    var cs = APP.chatState;
+    var q = String(cs.search || '').trim();
+    if (!silent) {
+      cs.directoryLoading = true;
+      cs.directoryError = '';
+      renderThreadListItems();
+    }
+    var onPat = function(res) {
+      cs.directoryLoading = false;
+      if (!res || !res.ok) {
+        cs.directoryError = (res && res.error) ? res.error : '';
+        renderThreadListItems();
+        return;
+      }
+      cs.directoryPatients = res.items || [];
+      cs.directoryError = '';
+      renderThreadListItems();
+    };
+    if (silent) runGasBg('listPatients', [APP.token, { search: q, page: 1, limit: 20 }], onPat);
+    else runGas('listPatients', [APP.token, { search: q, page: 1, limit: 20 }], null, '', onPat);
+  }
+
   function renderThreadListItems() {
     var box = document.getElementById('chatThreadsContainer');
     if (!box) return;
-    var list = APP.chatState.threads || [];
-    if (list.length === 0) {
-      box.innerHTML = '<div class="cell-sub" style="padding:12px;">Belum ada pesan konsultasi masuk.</div>';
-      return;
-    }
+    var cs = APP.chatState;
+    var list = cs.threads || [];
+    var dirList = cs.directoryPatients || [];
+    var activeRole = (APP.user && APP.user.peran === 'Admin') ? (cs.adminRoleFilter || 'Perawat') : (APP.user ? APP.user.peran : 'Perawat');
+
     var html = '';
-    for (var i = 0; i < list.length; i++) {
-      var t = list[i];
-      var isAct = t.idPasien === APP.chatState.selectedPasienId && t.targetPeran === APP.chatState.targetPeran;
-      html += '<button type="button" class="chat-thread-item' + (isAct ? ' active' : '') + '" data-action="chat-select-thread" data-id="' + escHtml(t.idPasien) + '" data-extra="' + escHtml(t.targetPeran) + '">' +
-        '<div style="display:flex;justify-content:space-between;gap:6px;"><span class="cell-primary">' + escHtml(t.namaPasien) + '</span><span class="badge badge-slate">' + escHtml(t.targetPeran) + '</span></div>' +
-        '<div class="cell-sub">' + escHtml(t.lastMessage) + '</div>' +
-        '<div class="cell-sub" style="font-size:10.5px;">' + escHtml(t.lastTime) + '</div>' +
-      '</button>';
+    var existingMap = {};
+    for (var tIdx = 0; tIdx < list.length; tIdx++) {
+      existingMap[list[tIdx].idPasien + '__' + list[tIdx].targetPeran] = true;
     }
+
+    html += '<div class="chat-section-label">Percakapan Aktif (' + list.length + ')</div>';
+    if (list.length === 0) {
+      html += '<div class="cell-sub" style="padding:6px 8px 10px;">' + (cs.search ? 'Tidak ada percakapan aktif yang cocok.' : 'Belum ada percakapan aktif. Pilih pasien di bawah untuk mulai chat.') + '</div>';
+    } else {
+      for (var i = 0; i < list.length; i++) {
+        var t = list[i];
+        var isAct = t.idPasien === cs.selectedPasienId && t.targetPeran === cs.targetPeran;
+        var previewTxt = stripChatReplyPrefix(t.lastMessage || '');
+        if (previewTxt.length > 56) previewTxt = previewTxt.substring(0, 53) + '...';
+        html += '<button type="button" class="chat-thread-item' + (isAct ? ' active' : '') + '" data-action="chat-select-thread" data-id="' + escHtml(t.idPasien) + '" data-extra="' + escHtml(t.targetPeran) + '">' +
+          '<div style="display:flex;justify-content:space-between;gap:6px;"><span class="cell-primary">' + escHtml(t.namaPasien) + '</span><span class="badge badge-slate">' + escHtml(t.targetPeran) + '</span></div>' +
+          '<div class="cell-sub">' + escHtml(previewTxt) + '</div>' +
+          '<div class="cell-sub" style="font-size:10.5px;">' + escHtml(t.lastTime) + '</div>' +
+        '</button>';
+      }
+    }
+
+    var newPatients = [];
+    for (var p = 0; p < dirList.length; p++) {
+      var pat = dirList[p];
+      if (!existingMap[pat.idPasien + '__' + activeRole]) {
+        newPatients.push(pat);
+      }
+    }
+
+    html += '<div class="chat-section-label" style="margin-top:10px;">' + (cs.search ? 'Hasil Pencarian Pasien (' + newPatients.length + ')' : 'Hubungi Pasien Baru (' + newPatients.length + ')') + '</div>';
+    if (cs.directoryLoading) {
+      html += '<div class="cell-sub" style="padding:8px;">Mencari pasien...</div>';
+    } else if (newPatients.length === 0) {
+      html += '<div class="cell-sub" style="padding:6px 8px;">' + (cs.search ? 'Tidak ada pasien lain ditemukan.' : 'Ketik nama atau No. RM pasien di atas untuk mulai chat.') + '</div>';
+    } else {
+      for (var n = 0; n < newPatients.length; n++) {
+        var np = newPatients[n];
+        var isSelNew = np.idPasien === cs.selectedPasienId && activeRole === cs.targetPeran;
+        html += '<button type="button" class="chat-thread-item' + (isSelNew ? ' active' : '') + '" data-action="chat-start-patient" data-id="' + escHtml(np.idPasien) + '">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><span class="cell-primary">' + escHtml(np.namaPasien) + '</span><span class="badge badge-emerald">Mulai Chat</span></div>' +
+          '<div class="cell-sub">' + escHtml(np.noRM || '-') + (np.jenisKankerUtama ? ' · ' + escHtml(np.jenisKankerUtama) : '') + '</div>' +
+        '</button>';
+      }
+    }
+
     box.innerHTML = html;
+  }
+
+  function openDirectChatWithPatient(patObj) {
+    if (!patObj || !patObj.idPasien) return;
+    var role = APP.user ? APP.user.peran : 'Perawat';
+    var cs = APP.chatState;
+    cs.selectedPasienId = patObj.idPasien;
+    cs.selectedPasienName = patObj.namaPasien || '-';
+    cs.selectedPasienRM = patObj.noRM || '';
+    cs.selectedPasienWA = patObj.noWhatsApp || patObj.noWAPasien || '';
+    cs.selectedPasienCompanionWA = patObj.noPendamping || '';
+    cs.targetPeran = (role === 'Dokter' || role === 'Perawat' || role === 'Apoteker') ? role : (cs.adminRoleFilter || 'Perawat');
+    cs.replyTarget = null;
+    if (APP.activeTab !== 'chat') {
+      switchTab('chat');
+    } else {
+      renderChatShell();
+      loadChatMessages(false);
+    }
+    setTimeout(function() {
+      var inp = document.getElementById('chatMessageInput');
+      if (inp) inp.focus();
+    }, 120);
   }
 
   function loadChatMessages(silent) {
     var cs = APP.chatState;
     if (!cs.selectedPasienId) {
       var box = document.getElementById('chatMessagesBox');
-      if (box) box.innerHTML = '<div class="cell-sub" style="text-align:center;margin:auto;">Pilih pasien untuk membuka percakapan.</div>';
+      if (box) box.innerHTML = '<div class="cell-sub" style="text-align:center;margin:auto;">Cari dan pilih pasien di panel kiri untuk membuka percakapan.</div>';
       return;
     }
     var onMsg = function(res) {
@@ -2192,23 +2354,52 @@
     else runGas('listConsultationMessages', [APP.token, { idPasien: cs.selectedPasienId, targetPeran: cs.targetPeran }], null, '', onMsg);
   }
 
+  function renderChatReplyPreview() {
+    var bar = document.getElementById('chatReplyPreviewBar');
+    if (!bar) return;
+    var rt = APP.chatState.replyTarget;
+    if (!rt) {
+      bar.innerHTML = '';
+      return;
+    }
+    bar.innerHTML = '<div class="chat-reply-bar">' +
+      '<div class="chat-reply-bar-content">' +
+        '<div class="chat-reply-bar-title">Membalas ' + escHtml(rt.pengirimNama) + (rt.pengirimPeran ? ' (' + escHtml(rt.pengirimPeran) + ')' : '') + '</div>' +
+        '<div class="chat-reply-bar-text">' + escHtml(rt.excerpt || '') + '</div>' +
+      '</div>' +
+      '<button type="button" class="chat-reply-cancel" data-action="chat-cancel-reply" title="Batal balas">&times;</button>' +
+    '</div>';
+  }
+
   function renderChatMessages() {
     var box = document.getElementById('chatMessagesBox');
     if (!box) return;
     var msgs = APP.chatState.messages || [];
     if (msgs.length === 0) {
-      box.innerHTML = '<div class="cell-sub" style="text-align:center;margin:auto;">Belum ada percakapan. Tulis pesan pertama Anda di bawah atau klik tombol WhatsApp di atas.</div>';
+      box.innerHTML = '<div class="cell-sub" style="text-align:center;margin:auto;">Belum ada percakapan dengan pasien ini. Tulis pesan atau pemberitahuan pertama Anda di bawah.</div>';
       return;
     }
     var html = '';
     for (var i = 0; i < msgs.length; i++) {
       var m = msgs[i];
       var isMe = m.pengirimId === APP.user.idUser;
-      html += '<div class="chat-bubble ' + (isMe ? 'me' : 'other') + '">' +
-        '<div style="font-size:11px;font-weight:700;opacity:0.85;margin-bottom:3px;">' + escHtml(m.pengirimNama) + ' (' + escHtml(m.pengirimPeran) + ')</div>' +
+      var parsed = parseChatReplyPayload(m.isiPesan);
+      var quoteHtml = '';
+      if (parsed.replyTo) {
+        quoteHtml = '<button type="button" class="chat-reply-quote" data-action="chat-jump-reply" data-id="' + escHtml(parsed.replyTo.idPesan || '') + '">' +
+          '<div class="chat-reply-quote-sender">' + escHtml(parsed.replyTo.sender) + '</div>' +
+          '<div class="chat-reply-quote-text">' + escHtml(parsed.replyTo.excerpt) + '</div>' +
+        '</button>';
+      }
+      html += '<div class="chat-bubble ' + (isMe ? 'me' : 'other') + '" data-msg-id="' + escHtml(m.idPesan || ('idx-' + i)) + '">' +
+        '<div style="font-size:11px;font-weight:700;opacity:0.85;margin-bottom:4px;">' + escHtml(m.pengirimNama) + ' (' + escHtml(m.pengirimPeran) + ')</div>' +
+        quoteHtml +
         (m.lampiranGejala ? '<div class="badge badge-warning" style="margin-bottom:5px;">Gejala: ' + escHtml(m.lampiranGejala) + '</div><br>' : '') +
-        '<div>' + escHtml(m.isiPesan) + '</div>' +
-        '<div style="font-size:10px;opacity:0.75;margin-top:4px;text-align:right;">' + escHtml(m.waktuKirim) + '</div>' +
+        '<div style="white-space:pre-wrap;word-break:break-word;">' + escHtml(parsed.body) + '</div>' +
+        '<div class="chat-bubble-foot">' +
+          '<button type="button" class="chat-reply-trigger" data-action="chat-reply-msg" data-id="' + i + '">' + svgIcon('reply') + '<span>Balas</span></button>' +
+          '<span style="font-size:10px;opacity:0.78;">' + escHtml(m.waktuKirim) + '</span>' +
+        '</div>' +
       '</div>';
     }
     box.innerHTML = html;
@@ -2221,16 +2412,21 @@
     var lampiran = formEl.lampiranGejala ? String(formEl.lampiranGejala.value || '') : '';
     var cs = APP.chatState;
     if (!cs.selectedPasienId) {
-      showToast('Pilih pasien tujuan terlebih dahulu.', 'warning');
+      showToast('Pilih pasien tujuan terlebih dahulu di panel kiri.', 'warning');
       return;
     }
 
+    var wireText = buildChatReplyWireText(cs.replyTarget, isi);
+    cs.replyTarget = null;
+    renderChatReplyPreview();
+
     // Optimistic UI
     cs.messages.push({
+      idPesan: 'tmp-' + Date.now(),
       pengirimId: APP.user.idUser,
       pengirimNama: APP.user.namaLengkap,
       pengirimPeran: APP.user.peran,
-      isiPesan: isi,
+      isiPesan: wireText,
       lampiranGejala: lampiran,
       waktuKirim: 'Baru saja'
     });
@@ -2241,7 +2437,7 @@
     runGas('sendConsultationMessage', [APP.token, {
       idPasien: cs.selectedPasienId,
       targetPeran: cs.targetPeran,
-      isiPesan: isi,
+      isiPesan: wireText,
       lampiranGejala: lampiran
     }], btn, 'Kirim...', function(res) {
       if (!res || !res.ok) {
@@ -2249,6 +2445,9 @@
         return;
       }
       loadChatMessages(true);
+      if (APP.user.peran !== 'Pasien') {
+        loadChatThreads(true);
+      }
     });
   };
 
@@ -3051,7 +3250,8 @@
     } else {
       for (var i = 0; i < items.length; i++) {
         var p = items[i];
-        var actions = '<button type="button" class="btn btn-secondary btn-sm" data-action="open-clinical-detail" data-id="' + escHtml(p.idPasien) + '">Grafik Siklus &amp; Vital</button>';
+        var actions = '<button type="button" class="btn btn-emerald btn-sm" data-action="open-patient-chat" data-id="' + escHtml(p.idPasien) + '">' + svgIcon('message') + '<span>Chat</span></button>';
+        actions += '<button type="button" class="btn btn-secondary btn-sm" data-action="open-clinical-detail" data-id="' + escHtml(p.idPasien) + '">Grafik Siklus &amp; Vital</button>';
         if (role === 'Perawat' || role === 'Dokter' || role === 'Admin') {
           actions += '<button type="button" class="btn btn-primary btn-sm" data-action="open-chemo-vital-modal" data-id="' + escHtml(p.idPasien) + '" data-extra="' + escHtml('|' + p.namaPasien + '|Pemantauan Kemoterapi') + '">Input Vital Kemo</button>';
         }
@@ -6013,28 +6213,95 @@
       loadEducations(true);
     } else if (action === 'chat-select-role') {
       APP.chatState.targetPeran = id;
+      APP.chatState.replyTarget = null;
       renderChatShell();
       loadChatMessages(false);
     } else if (action === 'chat-select-thread') {
       APP.chatState.selectedPasienId = id;
       APP.chatState.targetPeran = extra;
+      APP.chatState.replyTarget = null;
+      APP.chatState.selectedPasienRM = '';
+      APP.chatState.selectedPasienCompanionWA = '';
       var thr = APP.chatState.threads || [];
       for (var t = 0; t < thr.length; t++) {
         if (thr[t].idPasien === id && thr[t].targetPeran === extra) {
           APP.chatState.selectedPasienName = thr[t].namaPasien;
+          APP.chatState.selectedPasienRM = thr[t].noRM || '';
           APP.chatState.selectedPasienWA = thr[t].noWAPasien || '';
+          break;
+        }
+      }
+      var dirMatch = APP.chatState.directoryPatients || [];
+      for (var dp = 0; dp < dirMatch.length; dp++) {
+        if (dirMatch[dp].idPasien === id) {
+          APP.chatState.selectedPasienCompanionWA = dirMatch[dp].noPendamping || '';
+          if (!APP.chatState.selectedPasienWA) APP.chatState.selectedPasienWA = dirMatch[dp].noWhatsApp || '';
           break;
         }
       }
       renderChatShell();
       loadChatMessages(false);
+    } else if (action === 'chat-start-patient') {
+      var dirList = APP.chatState.directoryPatients || [];
+      for (var dIdx = 0; dIdx < dirList.length; dIdx++) {
+        if (dirList[dIdx].idPasien === id) {
+          openDirectChatWithPatient(dirList[dIdx]);
+          break;
+        }
+      }
+    } else if (action === 'open-patient-chat') {
+      var patCacheKey = getCacheKey('patients', APP.queryState.patients);
+      var cachedPats = (APP.cache[patCacheKey] && APP.cache[patCacheKey].items) ? APP.cache[patCacheKey].items : [];
+      var targetPat = null;
+      for (var cp = 0; cp < cachedPats.length; cp++) {
+        if (cachedPats[cp].idPasien === id) { targetPat = cachedPats[cp]; break; }
+      }
+      if (targetPat) {
+        openDirectChatWithPatient(targetPat);
+      }
+    } else if (action === 'chat-reply-msg') {
+      var msgIdx = parseInt(id, 10);
+      var msgObj = (!isNaN(msgIdx) && APP.chatState.messages) ? APP.chatState.messages[msgIdx] : null;
+      if (msgObj) {
+        var cleanEx = stripChatReplyPrefix(msgObj.isiPesan || '').replace(/\s+/g, ' ').trim();
+        if (cleanEx.length > 90) cleanEx = cleanEx.substring(0, 87) + '...';
+        APP.chatState.replyTarget = {
+          idPesan: msgObj.idPesan || '',
+          pengirimNama: msgObj.pengirimNama || 'Pengguna',
+          pengirimPeran: msgObj.pengirimPeran || '',
+          excerpt: cleanEx
+        };
+        renderChatReplyPreview();
+        var msgInp = document.getElementById('chatMessageInput');
+        if (msgInp) msgInp.focus();
+      }
+    } else if (action === 'chat-cancel-reply') {
+      APP.chatState.replyTarget = null;
+      renderChatReplyPreview();
+    } else if (action === 'chat-jump-reply') {
+      if (id) {
+        var boxEl = document.getElementById('chatMessagesBox');
+        if (boxEl) {
+          var nodes = boxEl.querySelectorAll('.chat-bubble[data-msg-id]');
+          for (var bn = 0; bn < nodes.length; bn++) {
+            if (nodes[bn].getAttribute('data-msg-id') === id) {
+              nodes[bn].scrollIntoView({ behavior: 'smooth', block: 'center' });
+              nodes[bn].classList.remove('reply-highlight');
+              void nodes[bn].offsetWidth;
+              nodes[bn].classList.add('reply-highlight');
+              break;
+            }
+          }
+        }
+      }
     } else if (action === 'chat-refresh-threads') {
       var sEl = document.getElementById('chatThreadSearch');
       APP.chatState.search = sEl ? sEl.value.trim() : '';
       loadChatThreads(false);
+      loadChatDirectory(false);
     } else if (action === 'chat-manual-refresh') {
       if (APP.user.peran === 'Pasien') loadChatMessages(false);
-      else { loadChatThreads(false); loadChatMessages(false); }
+      else { loadChatThreads(false); loadChatDirectory(false); loadChatMessages(false); }
     } else if (action === 'open-bpjs-drug-modal') openBPJSDrugModal('');
     else if (action === 'edit-bpjs-drug-modal') openBPJSDrugModal(id);
     else if (action === 'open-bpjs-detail') openBPJSDetailModal(id);
