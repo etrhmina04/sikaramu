@@ -2071,17 +2071,7 @@
     var cs = APP.chatState;
 
     var waButtonsHtml = '';
-    var waTargetRole = isPatient ? cs.targetPeran : '';
-    if (isPatient) {
-      var contacts = APP.staffWaContacts || [];
-      for (var c = 0; c < contacts.length; c++) {
-        if (contacts[c].peran === waTargetRole && contacts[c].noWhatsApp) {
-          var waText = 'Assalamu\'alaikum ' + contacts[c].namaLengkap + ', saya ' + APP.user.namaLengkap + ' pasien Poli Kanker SIKARAMU ingin konsultasi gejala.';
-          var url = 'https://wa.me/' + encodeURIComponent(contacts[c].noWhatsApp) + '?text=' + encodeURIComponent(waText);
-          waButtonsHtml += '<a class="btn btn-emerald btn-sm" href="' + escHtml(url) + '" target="_blank" rel="noopener noreferrer">' + svgIcon('message') + '<span>WhatsApp ' + escHtml(contacts[c].namaLengkap.split(',')[0]) + '</span></a>';
-        }
-      }
-    } else {
+    if (!isPatient) {
       if (cs.selectedPasienWA) {
         var staffMsg = 'Assalamu\'alaikum Bapak/Ibu ' + cs.selectedPasienName + ', kami tim ' + role + ' Poli Kanker SIKARAMU ingin menyampaikan informasi penting terkait perawatan Anda.';
         var patUrl = 'https://wa.me/' + encodeURIComponent(cs.selectedPasienWA) + '?text=' + encodeURIComponent(staffMsg);
@@ -2152,7 +2142,7 @@
         '<div class="chat-room-header">' +
           '<div><div class="cell-primary">' + escHtml(roomTitle) + '</div>' +
           '<div class="cell-sub">' + roomSubtitle + '</div></div>' +
-          '<div class="action-group">' + waButtonsHtml + '</div>' +
+          (waButtonsHtml ? '<div class="action-group">' + waButtonsHtml + '</div>' : '') +
         '</div>' +
         '<div id="chatMessagesBox" class="chat-messages-box"><div class="cell-sub" style="text-align:center;margin:auto;">' + (cs.selectedPasienId ? 'Memuat pesan...' : 'Cari nama pasien di sebelah kiri untuk mulai berkirim pesan.') + '</div></div>' +
         '<form class="chat-composer" onsubmit="event.preventDefault(); handleSendChat(this);">' +
