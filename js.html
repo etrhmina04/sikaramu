@@ -21,7 +21,7 @@
     officialWaContacts: [],
     hospitalProfile: null,
     publicLanding: null,
-    landingTeamTab: 'Semua',
+    landingTeamTab: 'Dokter',
     adminSubTab: 'users',
     ctcaeCycleState: { selectedPatientId: '', chartData: null, selectedCycleIdx: -1 },
     elderReport: { gejala: '', grade: 0, keluhan: '' },
@@ -709,9 +709,10 @@
 
   function buildPublicTeamCardsHtml(teamObj, activeFilter, waPrimaryUrl) {
     var groups = [];
-    if (activeFilter === 'Semua' || activeFilter === 'Dokter') groups = groups.concat(teamObj.dokter || []);
-    if (activeFilter === 'Semua' || activeFilter === 'Perawat') groups = groups.concat(teamObj.perawat || []);
-    if (activeFilter === 'Semua' || activeFilter === 'Apoteker') groups = groups.concat(teamObj.apoteker || []);
+    var filterKey = (activeFilter === 'Perawat' || activeFilter === 'Apoteker') ? activeFilter : 'Dokter';
+    if (filterKey === 'Dokter') groups = groups.concat(teamObj.dokter || []);
+    if (filterKey === 'Perawat') groups = groups.concat(teamObj.perawat || []);
+    if (filterKey === 'Apoteker') groups = groups.concat(teamObj.apoteker || []);
 
     if (groups.length === 0) {
       return '<div class="landing-service-card" style="grid-column:1 / -1;justify-content:center;color:var(--text-secondary);">Belum ada data tim medis aktif untuk kategori ini.</div>';
@@ -860,7 +861,7 @@
       '</div>';
     }
 
-    var tTab = APP.landingTeamTab || 'Semua';
+    var tTab = (APP.landingTeamTab === 'Perawat' || APP.landingTeamTab === 'Apoteker') ? APP.landingTeamTab : 'Dokter';
 
     root.innerHTML =
       '<section id="sec-layanan" class="landing-hero-white">' +
@@ -911,7 +912,6 @@
             '<div><h2 class="landing-sec-title">Dokter, Perawat &amp; Apoteker</h2>' +
             '<p class="landing-sec-sub">Tim medis aktif pendamping pasien</p></div>' +
             '<div class="team-filter-tabs">' +
-              '<button type="button" class="team-filter-btn' + (tTab === 'Semua' ? ' active' : '') + '" data-action="filter-landing-team" data-id="Semua">Semua (' + (team.dokter.length + team.perawat.length + team.apoteker.length) + ')</button>' +
               '<button type="button" class="team-filter-btn' + (tTab === 'Dokter' ? ' active' : '') + '" data-action="filter-landing-team" data-id="Dokter">Dokter (' + team.dokter.length + ')</button>' +
               '<button type="button" class="team-filter-btn' + (tTab === 'Perawat' ? ' active' : '') + '" data-action="filter-landing-team" data-id="Perawat">Perawat (' + team.perawat.length + ')</button>' +
               '<button type="button" class="team-filter-btn' + (tTab === 'Apoteker' ? ' active' : '') + '" data-action="filter-landing-team" data-id="Apoteker">Apoteker (' + team.apoteker.length + ')</button>' +
@@ -5714,7 +5714,7 @@
       var lmm2 = document.getElementById('landingMobileMenu');
       if (lmm2) lmm2.classList.add('hidden');
     } else if (action === 'filter-landing-team') {
-      APP.landingTeamTab = id || 'Semua';
+      APP.landingTeamTab = (id === 'Perawat' || id === 'Apoteker') ? id : 'Dokter';
       renderPublicLanding();
     } else if (action === 'select-ctcae-cycle') {
       var cyIdx = parseInt(id, 10);
