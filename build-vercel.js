@@ -20,7 +20,7 @@ const merged = indexHtml
 
 fs.writeFileSync(path.join(distDir, 'index.html'), merged, 'utf8');
 
-const staticAssets = ['favicon.svg', 'favicon.ico', 'favicon-32x32.png', 'favicon-192x192.png', 'apple-touch-icon.png'];
+const staticAssets = ['favicon.svg', 'favicon.ico', 'favicon-16x16.png', 'favicon-32x32.png', 'favicon-192x192.png', 'apple-touch-icon.png'];
 for (const asset of staticAssets) {
   const srcPath = path.join(root, asset);
   if (fs.existsSync(srcPath)) {
