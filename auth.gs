@@ -20,7 +20,10 @@ var COL_USERS = {
   NO_STR_SIP: 13,
   PENDIDIKAN_GELAR: 14,
   BIODATA_SINGKAT: 15,
-  EMAIL: 16
+  EMAIL: 16,
+  ALAMAT: 17,
+  NOMOR_PEGAWAI: 18,
+  JENIS_KELAMIN: 19
 };
 
 var COL_FITUR = {
@@ -367,7 +370,7 @@ function changeOwnPassword(token, payload) {
 }
 
 function ensureUsersProfileCols_(sheet) {
-  var needed = ['SpesialisasiJadwal', 'FotoURL', 'NomorSTRSIP', 'PendidikanGelar', 'BiodataSingkat', 'Email'];
+  var needed = ['SpesialisasiJadwal', 'FotoURL', 'NomorSTRSIP', 'PendidikanGelar', 'BiodataSingkat', 'Email', 'Alamat', 'NomorPegawai', 'JenisKelamin'];
   var lastCol = sheet.getLastColumn();
   var headers = lastCol > 0 ? sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0] : [];
   for (var i = 0; i < needed.length; i++) {
@@ -379,8 +382,29 @@ function ensureUsersProfileCols_(sheet) {
   }
 }
 
+function ensurePasienProfileCols_(sheet) {
+  if (!sheet) return;
+  var needed = ['NoPendamping'];
+  var lastCol = sheet.getLastColumn();
+  var headers = lastCol > 0 ? sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0] : [];
+  for (var i = 0; i < needed.length; i++) {
+    if (headers.indexOf(needed[i]) === -1) {
+      var nextCol = sheet.getLastColumn() + 1;
+      sheet.getRange(1, nextCol).setValue(needed[i]);
+      headers.push(needed[i]);
+    }
+  }
+}
+
+function normalizeGender_(raw) {
+  var v = String(raw || '').trim().toLowerCase();
+  if (v === 'laki-laki' || v === 'laki laki' || v === 'l' || v === 'pria') return 'Laki-laki';
+  if (v === 'perempuan' || v === 'p' || v === 'wanita') return 'Perempuan';
+  return '';
+}
+
 /**
- * Ambil profil & biodata milik akun yang sedang login (Dokter, Perawat, Apoteker, Admin).
+ * Ambil profil & biodata milik akun yang sedang login (Pasien, Dokter, Perawat, Apoteker, Admin).
  */
 function getOwnProfile(token) {
   try {
@@ -392,24 +416,55 @@ function getOwnProfile(token) {
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i];
       if (r[COL_USERS.ID] === session.idUser) {
-        return {
-          ok: true,
-          profile: {
-            idUser: r[COL_USERS.ID],
-            username: r[COL_USERS.USERNAME],
-            namaLengkap: r[COL_USERS.NAMA],
-            peran: r[COL_USERS.PERAN],
-            statusAktif: r[COL_USERS.STATUS_AKTIF],
-            dibuatPada: r[COL_USERS.DIBUAT_PADA],
-            noWhatsApp: r[COL_USERS.NO_WA] || '',
-            spesialisasiJadwal: r[COL_USERS.SPESIALISASI_JADWAL] || '',
-            fotoUrl: r[COL_USERS.FOTO_URL] || '',
-            nomorStrSip: r[COL_USERS.NO_STR_SIP] || '',
-            pendidikanGelar: r[COL_USERS.PENDIDIKAN_GELAR] || '',
-            biodataSingkat: r[COL_USERS.BIODATA_SINGKAT] || '',
-            email: r[COL_USERS.EMAIL] || ''
-          }
+        var profile = {
+          idUser: r[COL_USERS.ID],
+          username: r[COL_USERS.USERNAME],
+          namaLengkap: r[COL_USERS.NAMA],
+          peran: r[COL_USERS.PERAN],
+          idPasienTerkait: r[COL_USERS.ID_PASIEN_TERKAIT] || '',
+          statusAktif: r[COL_USERS.STATUS_AKTIF],
+          dibuatPada: r[COL_USERS.DIBUAT_PADA],
+          noWhatsApp: r[COL_USERS.NO_WA] || '',
+          spesialisasiJadwal: r[COL_USERS.SPESIALISASI_JADWAL] || '',
+          fotoUrl: r[COL_USERS.FOTO_URL] || '',
+          nomorStrSip: r[COL_USERS.NO_STR_SIP] || '',
+          pendidikanGelar: r[COL_USERS.PENDIDIKAN_GELAR] || '',
+          biodataSingkat: r[COL_USERS.BIODATA_SINGKAT] || '',
+          email: r[COL_USERS.EMAIL] || '',
+          alamat: r[COL_USERS.ALAMAT] || '',
+          nomorPegawai: r[COL_USERS.NOMOR_PEGAWAI] || '',
+          jenisKelamin: r[COL_USERS.JENIS_KELAMIN] || '',
+          noRM: '',
+          jenisKankerUtama: '',
+          noPendamping: '',
+          tanggalLahir: '',
+          stadiumAwal: '',
+          alergiObat: ''
         };
+
+        if (r[COL_USERS.PERAN] === 'Pasien') {
+          var patSheet = ss.getSheetByName('DataPasien');
+          if (patSheet && profile.idPasienTerkait) {
+            var patRows = getSheetRowsDisplay_(patSheet);
+            for (var p = 0; p < patRows.length; p++) {
+              if (patRows[p][COL_PASIEN.ID] === profile.idPasienTerkait) {
+                var pr = patRows[p];
+                profile.noRM = pr[COL_PASIEN.NO_RM] || '';
+                profile.jenisKankerUtama = pr[COL_PASIEN.JENIS_KANKER] || '';
+                profile.jenisKelamin = pr[COL_PASIEN.JK] || profile.jenisKelamin || '';
+                profile.noPendamping = pr[COL_PASIEN.NO_PENDAMPING] || '';
+                profile.alamat = (pr[COL_PASIEN.ALAMAT] && pr[COL_PASIEN.ALAMAT] !== '-') ? pr[COL_PASIEN.ALAMAT] : (profile.alamat || '');
+                profile.noWhatsApp = profile.noWhatsApp || pr[COL_PASIEN.NO_WA] || '';
+                profile.tanggalLahir = pr[COL_PASIEN.TGL_LAHIR] || '';
+                profile.stadiumAwal = pr[COL_PASIEN.STADIUM_AWAL] || '';
+                profile.alergiObat = pr[COL_PASIEN.ALERGI_OBAT] || '';
+                break;
+              }
+            }
+          }
+        }
+
+        return { ok: true, profile: profile };
       }
     }
     return { ok: false, error: 'Data akun tidak ditemukan.' };
@@ -419,18 +474,18 @@ function getOwnProfile(token) {
 }
 
 /**
- * Edit profil & biodata mandiri langsung dari akun Dokter, Perawat, Apoteker, atau Admin.
+ * Edit profil & biodata mandiri langsung dari akun Pasien, Dokter, Perawat, Apoteker, atau Admin.
  */
 function updateOwnProfile(token, payload) {
   var lock = LockService.getScriptLock();
   try {
-    var session = validateSession_(token, ['Dokter', 'Perawat', 'Apoteker', 'Admin']);
+    var session = validateSession_(token, ['Dokter', 'Perawat', 'Apoteker', 'Admin', 'Pasien']);
     lock.waitLock(15000);
 
     var d = payload || {};
     var namaLengkap = sanitizeCell_(d.namaLengkap);
     if (!namaLengkap) {
-      return { ok: false, error: 'Nama lengkap & gelar wajib diisi.' };
+      return { ok: false, error: 'Nama lengkap wajib diisi.' };
     }
     var fotoVal = String(d.fotoUrl || '').trim();
     if (fotoVal.length > 45000) {
@@ -439,6 +494,7 @@ function updateOwnProfile(token, payload) {
 
     var ss = getSpreadsheet_();
     var sheet = ss.getSheetByName('Users');
+    if (!sheet) return { ok: false, error: 'Tab Users belum tersedia.' };
     ensureUsersProfileCols_(sheet);
     var rows = getSheetRowsDisplay_(sheet);
 
@@ -446,16 +502,94 @@ function updateOwnProfile(token, payload) {
       if (rows[i][COL_USERS.ID] === session.idUser) {
         var rowNum = i + 2;
         var normWa = normalizeWhatsApp_(d.noWhatsApp);
-        sheet.getRange(rowNum, COL_USERS.NAMA + 1).setValue(namaLengkap);
-        sheet.getRange(rowNum, COL_USERS.NO_WA + 1).setValue(normWa);
-        sheet.getRange(rowNum, COL_USERS.SPESIALISASI_JADWAL + 1).setValue(sanitizeCell_(d.spesialisasiJadwal || ''));
-        sheet.getRange(rowNum, COL_USERS.FOTO_URL + 1).setValue(sanitizeCell_(fotoVal));
-        sheet.getRange(rowNum, COL_USERS.NO_STR_SIP + 1).setValue(sanitizeCell_(d.nomorStrSip || ''));
-        sheet.getRange(rowNum, COL_USERS.PENDIDIKAN_GELAR + 1).setValue(sanitizeCell_(d.pendidikanGelar || ''));
-        sheet.getRange(rowNum, COL_USERS.BIODATA_SINGKAT + 1).setValue(sanitizeCell_(d.biodataSingkat || ''));
-        if (d.email !== undefined) {
-          sheet.getRange(rowNum, COL_USERS.EMAIL + 1).setValue(sanitizeCell_(d.email || ''));
+        var alamatVal = sanitizeCell_(d.alamat || '');
+        var jkVal = normalizeGender_(d.jenisKelamin);
+        var linkedPatientId = rows[i][COL_USERS.ID_PASIEN_TERKAIT] || session.idPasienTerkait || '';
+
+        if (session.peran === 'Pasien') {
+          var noRMVal = sanitizeCell_(d.noRM || '');
+          var jenisKankerVal = sanitizeCell_(d.jenisKankerUtama || '');
+          var noPendampingVal = normalizeWhatsApp_(d.noPendamping || '');
+
+          var patSheet = ss.getSheetByName('DataPasien');
+          if (!patSheet) return { ok: false, error: 'Tab DataPasien belum tersedia.' };
+          ensurePasienProfileCols_(patSheet);
+          var patRows = getSheetRowsDisplay_(patSheet);
+
+          var patIdx = -1;
+          for (var p = 0; p < patRows.length; p++) {
+            if (linkedPatientId && patRows[p][COL_PASIEN.ID] === linkedPatientId) {
+              patIdx = p;
+            }
+            if (noRMVal && String(patRows[p][COL_PASIEN.NO_RM] || '').trim().toLowerCase() === noRMVal.toLowerCase()) {
+              if (!linkedPatientId || patRows[p][COL_PASIEN.ID] !== linkedPatientId) {
+                return { ok: false, error: 'No. RM "' + noRMVal + '" sudah digunakan pasien lain. Mohon periksa kembali.' };
+              }
+            }
+          }
+
+          if (patIdx !== -1) {
+            var patRowNum = patIdx + 2;
+            if (noRMVal) {
+              patSheet.getRange(patRowNum, COL_PASIEN.NO_RM + 1).setValue(noRMVal);
+            }
+            patSheet.getRange(patRowNum, COL_PASIEN.NAMA + 1).setValue(namaLengkap);
+            patSheet.getRange(patRowNum, COL_PASIEN.JK + 1).setValue(jkVal);
+            patSheet.getRange(patRowNum, COL_PASIEN.NO_WA + 1).setValue(normWa);
+            patSheet.getRange(patRowNum, COL_PASIEN.ALAMAT + 1).setValue(alamatVal || '-');
+            if (jenisKankerVal) {
+              patSheet.getRange(patRowNum, COL_PASIEN.JENIS_KANKER + 1).setValue(jenisKankerVal);
+            }
+            patSheet.getRange(patRowNum, COL_PASIEN.NO_PENDAMPING + 1).setValue(noPendampingVal);
+          } else {
+            var todayStr = formatTodayWIB_();
+            var ym = todayStr.substring(0, 7).replace('-', '');
+            var year = todayStr.substring(0, 4);
+            var nowStr = formatNowWIB_();
+            linkedPatientId = generateNextSequentialId_(patRows, COL_PASIEN.ID, 'PSN-' + ym + '-', 3);
+            var finalRM = noRMVal || generateNextSequentialId_(patRows, COL_PASIEN.NO_RM, 'RM-' + year + '-', 4);
+            patSheet.appendRow([
+              linkedPatientId,
+              finalRM,
+              '',
+              namaLengkap,
+              '',
+              jkVal,
+              normWa,
+              alamatVal || '-',
+              jenisKankerVal || 'Dalam Evaluasi Poli Kanker',
+              '-',
+              'Tidak Ada',
+              nowStr,
+              noPendampingVal
+            ]);
+            sheet.getRange(rowNum, COL_USERS.ID_PASIEN_TERKAIT + 1).setValue(linkedPatientId);
+          }
+
+          sheet.getRange(rowNum, COL_USERS.NAMA + 1).setValue(namaLengkap);
+          sheet.getRange(rowNum, COL_USERS.NO_WA + 1).setValue(normWa);
+          sheet.getRange(rowNum, COL_USERS.FOTO_URL + 1).setValue(sanitizeCell_(fotoVal));
+          if (d.email !== undefined) {
+            sheet.getRange(rowNum, COL_USERS.EMAIL + 1).setValue(sanitizeCell_(d.email || ''));
+          }
+          sheet.getRange(rowNum, COL_USERS.ALAMAT + 1).setValue(alamatVal);
+          sheet.getRange(rowNum, COL_USERS.JENIS_KELAMIN + 1).setValue(jkVal);
+        } else {
+          sheet.getRange(rowNum, COL_USERS.NAMA + 1).setValue(namaLengkap);
+          sheet.getRange(rowNum, COL_USERS.NO_WA + 1).setValue(normWa);
+          sheet.getRange(rowNum, COL_USERS.SPESIALISASI_JADWAL + 1).setValue(sanitizeCell_(d.spesialisasiJadwal || ''));
+          sheet.getRange(rowNum, COL_USERS.FOTO_URL + 1).setValue(sanitizeCell_(fotoVal));
+          sheet.getRange(rowNum, COL_USERS.NO_STR_SIP + 1).setValue(sanitizeCell_(d.nomorStrSip || ''));
+          sheet.getRange(rowNum, COL_USERS.PENDIDIKAN_GELAR + 1).setValue(sanitizeCell_(d.pendidikanGelar || ''));
+          sheet.getRange(rowNum, COL_USERS.BIODATA_SINGKAT + 1).setValue(sanitizeCell_(d.biodataSingkat || ''));
+          if (d.email !== undefined) {
+            sheet.getRange(rowNum, COL_USERS.EMAIL + 1).setValue(sanitizeCell_(d.email || ''));
+          }
+          sheet.getRange(rowNum, COL_USERS.ALAMAT + 1).setValue(alamatVal);
+          sheet.getRange(rowNum, COL_USERS.NOMOR_PEGAWAI + 1).setValue(sanitizeCell_(d.nomorPegawai || ''));
+          sheet.getRange(rowNum, COL_USERS.JENIS_KELAMIN + 1).setValue(jkVal);
         }
+
         SpreadsheetApp.flush();
 
         var updatedSession = {
@@ -463,7 +597,7 @@ function updateOwnProfile(token, payload) {
           username: session.username,
           namaLengkap: namaLengkap,
           peran: session.peran,
-          idPasienTerkait: session.idPasienTerkait || '',
+          idPasienTerkait: linkedPatientId,
           noWhatsApp: normWa
         };
         CacheService.getScriptCache().put('SIKARAMU_SES_' + String(token), JSON.stringify(updatedSession), SESSION_TTL_SECONDS);
@@ -471,7 +605,7 @@ function updateOwnProfile(token, payload) {
         return {
           ok: true,
           user: updatedSession,
-          message: 'Profil & biodata Anda berhasil disimpan dan disinkronkan.'
+          message: 'Profil & data diri Anda berhasil disimpan dan disinkronkan.'
         };
       }
     }
@@ -612,7 +746,10 @@ function listUsers(token, params) {
         nomorStrSip: r[COL_USERS.NO_STR_SIP] || '',
         pendidikanGelar: r[COL_USERS.PENDIDIKAN_GELAR] || '',
         biodataSingkat: r[COL_USERS.BIODATA_SINGKAT] || '',
-        email: r[COL_USERS.EMAIL] || ''
+        email: r[COL_USERS.EMAIL] || '',
+        alamat: r[COL_USERS.ALAMAT] || '',
+        nomorPegawai: r[COL_USERS.NOMOR_PEGAWAI] || '',
+        jenisKelamin: r[COL_USERS.JENIS_KELAMIN] || ''
       });
     }
 
@@ -888,6 +1025,7 @@ function importUsersBulk(token, payload) {
     }
 
     ensureUsersProfileCols_(userSheet);
+    ensurePasienProfileCols_(patSheet);
     var userRows = getSheetRowsDisplay_(userSheet);
     var patRows = getSheetRowsDisplay_(patSheet);
 
@@ -968,7 +1106,8 @@ function importUsersBulk(token, payload) {
           'Dalam Evaluasi Poli Kanker',
           '-',
           'Tidak Ada',
-          nowStr
+          nowStr,
+          ''
         ]);
       }
 
@@ -991,15 +1130,18 @@ function importUsersBulk(token, payload) {
         '',
         '',
         '',
-        email
+        email,
+        '',
+        '',
+        ''
       ]);
     }
 
     if (newPatRows.length > 0) {
-      patSheet.getRange(patSheet.getLastRow() + 1, 1, newPatRows.length, 12).setValues(newPatRows);
+      patSheet.getRange(patSheet.getLastRow() + 1, 1, newPatRows.length, 13).setValues(newPatRows);
     }
     if (newUserRows.length > 0) {
-      userSheet.getRange(userSheet.getLastRow() + 1, 1, newUserRows.length, 17).setValues(newUserRows);
+      userSheet.getRange(userSheet.getLastRow() + 1, 1, newUserRows.length, 20).setValues(newUserRows);
     }
     if (newPatRows.length > 0 || newUserRows.length > 0) {
       SpreadsheetApp.flush();

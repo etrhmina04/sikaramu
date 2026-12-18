@@ -1054,8 +1054,11 @@
     document.getElementById('headerUserRole').textContent = APP.user.peran;
     var ownProfBtn = document.getElementById('sidebarOwnProfileBtn');
     if (ownProfBtn) {
-      if (APP.user.peran === 'Pasien') ownProfBtn.classList.add('hidden');
-      else ownProfBtn.classList.remove('hidden');
+      ownProfBtn.classList.remove('hidden');
+      var profSpan = ownProfBtn.querySelector('span');
+      if (profSpan) {
+        profSpan.textContent = APP.user.peran === 'Pasien' ? 'Profil & Data Diri Saya' : 'Profil & Biodata Saya';
+      }
     }
     try {
       var sb = document.getElementById('leftSidebar');
@@ -1567,6 +1570,9 @@
         '<div class="elder-action-icon">' + svgIcon('pill', 'svg-icon-lg') + '</div>' +
         '<div><div class="elder-action-title">4. Cek Obat & Jadwal Kontrol</div><div class="elder-action-sub">Lihat antrean obat farmasi & tanggal datang</div></div></button>';
     }
+    html += '<button type="button" class="elder-action-btn teal" data-action="nav-tab" data-id="myProfile">' +
+      '<div class="elder-action-icon">' + svgIcon('user', 'svg-icon-lg') + '</div>' +
+      '<div><div class="elder-action-title">5. Profil &amp; Data Diri Saya</div><div class="elder-action-sub">Lengkapi No. RM, jenis kanker, nomor pendamping &amp; alamat rumah</div></div></button>';
     html += '</div>';
 
     if (m.activeVisit) {
@@ -3056,7 +3062,7 @@
           '<td><div class="cell-primary">' + escHtml(p.noRM) + '</div><div class="cell-sub">' + escHtml(p.idPasien) + '</div></td>' +
           '<td><div class="cell-primary">' + escHtml(p.namaPasien) + '</div><div style="margin:4px 0;">' + getSeverityColorBadge(p.severityLevel, p.severityLabel) + '</div><div class="cell-sub">' + escHtml(p.jenisKelamin) + ' · Lahir ' + escHtml(p.tanggalLahir) + '</div></td>' +
           '<td><div class="cell-primary">' + escHtml(p.jenisKankerUtama) + '</div><div class="cell-sub">Stadium: ' + escHtml(p.stadiumAwal || '-') + '</div><div class="cell-sub">CTCAE terakhir: ' + escHtml(p.severityGejala || '-') + '</div></td>' +
-          '<td><div>WA: ' + escHtml(p.noWhatsApp || '-') + '</div><div class="cell-sub">Alergi: ' + escHtml(p.alergiObat) + '</div></td>' +
+          '<td><div>WA: ' + escHtml(p.noWhatsApp || '-') + '</div>' + (p.noPendamping ? '<div class="cell-sub">Pendamping: ' + escHtml(p.noPendamping) + '</div>' : '') + '<div class="cell-sub">Alergi: ' + escHtml(p.alergiObat) + '</div></td>' +
           '<td><div class="action-group">' + actions + '</div></td>' +
         '</tr>';
       }
@@ -3547,17 +3553,123 @@
     });
   }
 
+  var CANCER_TYPE_OPTIONS = [
+    'Kanker Payudara (Ca Mammae)',
+    'Kanker Kolorektal (Usus Besar)',
+    'Kanker Paru',
+    'Kanker Serviks (Leher Rahim)',
+    'Kanker Ovarium',
+    'Limfoma (Kanker Kelenjar Getah Bening)',
+    'Leukemia (Kanker Darah)',
+    'Kanker Nasofaring / Kepala-Leher',
+    'Kanker Hati',
+    'Kanker Prostat',
+    'Kanker Lambung / Saluran Cerna',
+    'Kanker Tulang / Sarkoma',
+    'Kanker Tiroid',
+    'Dalam Evaluasi Poli Kanker'
+  ];
+
+  window.toggleOwnCancerCustomInput = function(selectEl) {
+    var wrap = document.getElementById('ownCancerCustomWrap');
+    var inp = document.getElementById('ownCancerCustomInput');
+    if (!wrap) return;
+    var isOther = selectEl && selectEl.value === '__LAINNYA__';
+    if (isOther) {
+      wrap.classList.remove('hidden');
+      if (inp) inp.required = true;
+    } else {
+      wrap.classList.add('hidden');
+      if (inp) inp.required = false;
+    }
+  };
+
   function renderMyProfileView(res) {
     var pr = (res && res.profile) ? res.profile : {};
     var role = pr.peran || APP.user.peran;
     var hasPhoto = Boolean(pr.fotoUrl && String(pr.fotoUrl).trim());
     var avatarHtml = hasPhoto
       ? '<img class="profile-avatar-lg" src="' + escHtml(pr.fotoUrl) + '" alt="Foto Profil">'
-      : '<div style="width:112px;height:112px;border-radius:20px;overflow:hidden;margin:0 auto 12px;border:2px solid var(--brand-border);">' + getStaffIllustrationSvg(role) + '</div>';
+      : '<div style="width:112px;height:112px;border-radius:20px;overflow:hidden;margin:0 auto 12px;border:2px solid var(--brand-border);display:flex;align-items:center;justify-content:center;background:var(--brand-soft);color:var(--brand-primary);">' +
+          (role === 'Pasien' ? svgIcon('user', 'svg-icon-lg') : getStaffIllustrationSvg(role)) +
+        '</div>';
+
+    if (role === 'Pasien') {
+      var curCancer = String(pr.jenisKankerUtama || '').trim();
+      var isPreset = !curCancer || CANCER_TYPE_OPTIONS.indexOf(curCancer) !== -1;
+      var selectedCancerVal = !curCancer ? '' : (isPreset ? curCancer : '__LAINNYA__');
+      var customCancerVal = isPreset ? '' : curCancer;
+
+      var cancerOpts = optionHtml('', '-- Pilih Jenis Penyakit Kanker --', selectedCancerVal);
+      for (var c = 0; c < CANCER_TYPE_OPTIONS.length; c++) {
+        cancerOpts += optionHtml(CANCER_TYPE_OPTIONS[c], CANCER_TYPE_OPTIONS[c], selectedCancerVal);
+      }
+      cancerOpts += optionHtml('__LAINNYA__', 'Lainnya (Tulis Sendiri)', selectedCancerVal);
+
+      var pHtml = '<div class="page-header">' +
+        '<div><h1 class="page-title">Profil &amp; Data Diri Pasien</h1>' +
+        '<p class="page-desc">Perbarui No. RM, jenis penyakit kanker, jenis kelamin, nomor pendamping keluarga, dan alamat rumah Anda.</p></div>' +
+        '<button type="button" class="btn btn-secondary" data-action="nav-tab" data-id="dashboard">&larr; Kembali ke Beranda</button>' +
+      '</div>';
+
+      pHtml += '<div class="profile-biodata-grid">' +
+        '<div class="card" style="text-align:center;">' +
+          avatarHtml +
+          '<div style="font-size:17px;font-weight:800;">' + escHtml(pr.namaLengkap || APP.user.namaLengkap) + '</div>' +
+          '<div style="margin:6px 0;"><span class="badge badge-emerald">Pasien</span></div>' +
+          '<div class="cell-sub">Username: <strong>' + escHtml(pr.username || '-') + '</strong></div>' +
+          '<div class="cell-sub" style="margin-top:4px;">No. RM: <strong>' + escHtml(pr.noRM || 'Belum diisi') + '</strong></div>' +
+          '<div class="cell-sub" style="margin-top:4px;">Jenis Kelamin: <strong>' + escHtml(pr.jenisKelamin || 'Belum diisi') + '</strong></div>' +
+          '<div style="margin-top:12px;padding:10px;border-radius:10px;background:#F8FAFC;text-align:left;font-size:12.5px;">' +
+            '<div style="font-weight:700;color:var(--text-secondary);margin-bottom:3px;">Jenis Penyakit Kanker:</div>' +
+            '<div style="margin-bottom:8px;">' + escHtml(pr.jenisKankerUtama || 'Belum diisi') + '</div>' +
+            '<div style="font-weight:700;color:var(--text-secondary);margin-bottom:3px;">No. Pendamping / Keluarga:</div>' +
+            '<div style="margin-bottom:8px;">' + escHtml(pr.noPendamping || 'Belum diisi') + '</div>' +
+            '<div style="font-weight:700;color:var(--text-secondary);margin-bottom:3px;">Alamat Rumah:</div>' +
+            '<div>' + escHtml(pr.alamat || 'Belum diisi') + '</div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="card">' +
+          '<h2 class="chart-title" style="margin-bottom:12px;">Edit Data Profil Pasien</h2>' +
+          '<form id="ownProfileForm" data-role="Pasien" oninput="this.dataset.dirty=\'1\'" onsubmit="event.preventDefault(); submitOwnProfileForm(this);">' +
+            '<div class="form-grid-2">' +
+              '<div class="form-group"><label class="form-label">Nama Lengkap Pasien *</label><input name="namaLengkap" class="form-control" required value="' + escHtml(pr.namaLengkap || '') + '"></div>' +
+              '<div class="form-group"><label class="form-label">No. RM Pasien</label><input name="noRM" class="form-control" placeholder="Contoh: RM-2026-0001" value="' + escHtml(pr.noRM || '') + '"></div>' +
+            '</div>' +
+            '<div class="form-grid-2">' +
+              '<div class="form-group"><label class="form-label">Jenis Kelamin</label><select name="jenisKelamin" class="form-control">' +
+                optionHtml('', '-- Pilih Jenis Kelamin --', pr.jenisKelamin || '') +
+                optionHtml('Laki-laki', 'Laki-laki', pr.jenisKelamin || '') +
+                optionHtml('Perempuan', 'Perempuan', pr.jenisKelamin || '') +
+              '</select></div>' +
+              '<div class="form-group"><label class="form-label">Jenis Penyakit Kanker</label><select name="jenisKankerPreset" class="form-control" onchange="toggleOwnCancerCustomInput(this)">' + cancerOpts + '</select></div>' +
+            '</div>' +
+            '<div id="ownCancerCustomWrap" class="form-group' + (selectedCancerVal === '__LAINNYA__' ? '' : ' hidden') + '">' +
+              '<label class="form-label">Tuliskan Jenis Penyakit Kanker *</label>' +
+              '<input id="ownCancerCustomInput" name="jenisKankerCustom" class="form-control" placeholder="Contoh: Kanker Ginjal / Melanoma / dll."' + (selectedCancerVal === '__LAINNYA__' ? ' required' : '') + ' value="' + escHtml(customCancerVal) + '">' +
+            '</div>' +
+            '<div class="form-grid-2">' +
+              '<div class="form-group"><label class="form-label">No. Telepon / WhatsApp Pasien</label><input name="noWhatsApp" class="form-control" placeholder="0812..." value="' + escHtml(pr.noWhatsApp || '') + '"></div>' +
+              '<div class="form-group"><label class="form-label">No. Pendamping / Keluarga</label><input name="noPendamping" class="form-control" placeholder="0812... (Keluarga pendamping)" value="' + escHtml(pr.noPendamping || '') + '"></div>' +
+            '</div>' +
+            '<div class="form-group"><label class="form-label">Alamat Rumah</label><textarea name="alamat" class="form-control" rows="2" placeholder="Jl. ..., RT/RW, Kelurahan, Kecamatan, Kota">' + escHtml(pr.alamat || '') + '</textarea></div>' +
+            '<div class="form-group"><label class="form-label">Email Aktif (Opsional, untuk notifikasi)</label><input name="email" type="email" class="form-control" placeholder="nama@email.com" value="' + escHtml(pr.email || '') + '"></div>' +
+            buildImageFieldHtml('Foto Profil (Opsional)', 'fotoUrl', pr.fotoUrl || '', 'ownProfilePhotoPrev', 'https://drive.google.com/file/d/.../view') +
+            '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;">' +
+              '<button type="submit" id="saveOwnProfileBtn" class="btn btn-primary">Simpan Profil Pasien</button>' +
+            '</div>' +
+          '</form>' +
+        '</div>' +
+      '</div>';
+
+      document.getElementById('mainContent').innerHTML = pHtml;
+      return;
+    }
 
     var html = '<div class="page-header">' +
       '<div><h1 class="page-title">Profil &amp; Biodata Saya</h1>' +
-      '<p class="page-desc">Kelola foto profil, nama &amp; gelar, nomor STR/SIP/SIPA, spesialisasi, jadwal praktik, dan biodata akun Anda.</p></div>' +
+      '<p class="page-desc">Kelola foto profil, alamat, nomor telepon, nomor pegawai, jenis kelamin, nomor STR/SIP/SIPA, spesialisasi, dan jadwal praktik Anda.</p></div>' +
     '</div>';
 
     html += '<div class="profile-biodata-grid">' +
@@ -3566,9 +3678,13 @@
         '<div style="font-size:17px;font-weight:800;">' + escHtml(pr.namaLengkap || APP.user.namaLengkap) + '</div>' +
         '<div style="margin:6px 0;"><span class="badge badge-emerald">' + escHtml(role) + '</span></div>' +
         '<div class="cell-sub">Username: <strong>' + escHtml(pr.username || '-') + '</strong></div>' +
+        (pr.nomorPegawai ? '<div class="cell-sub" style="margin-top:4px;">No. Pegawai: <strong>' + escHtml(pr.nomorPegawai) + '</strong></div>' : '') +
+        (pr.jenisKelamin ? '<div class="cell-sub" style="margin-top:4px;">Jenis Kelamin: <strong>' + escHtml(pr.jenisKelamin) + '</strong></div>' : '') +
         (pr.nomorStrSip ? '<div class="cell-sub" style="margin-top:4px;">No. STR/SIP: <strong>' + escHtml(pr.nomorStrSip) + '</strong></div>' : '') +
         (pr.pendidikanGelar ? '<div class="cell-sub" style="margin-top:4px;">' + escHtml(pr.pendidikanGelar) + '</div>' : '') +
         '<div style="margin-top:12px;padding:10px;border-radius:10px;background:#F8FAFC;text-align:left;font-size:12.5px;">' +
+          '<div style="font-weight:700;color:var(--text-secondary);margin-bottom:3px;">Alamat:</div>' +
+          '<div style="margin-bottom:8px;">' + escHtml(pr.alamat || 'Belum diisi') + '</div>' +
           '<div style="font-weight:700;color:var(--text-secondary);margin-bottom:3px;">Jadwal / Unit Layanan:</div>' +
           '<div>' + escHtml(pr.spesialisasiJadwal || 'Belum diisi') + '</div>' +
         '</div>' +
@@ -3577,11 +3693,20 @@
 
       '<div class="card">' +
         '<h2 class="chart-title" style="margin-bottom:12px;">Edit Biodata &amp; Foto Profil</h2>' +
-        '<form id="ownProfileForm" oninput="this.dataset.dirty=\'1\'" onsubmit="event.preventDefault(); submitOwnProfileForm(this);">' +
+        '<form id="ownProfileForm" data-role="' + escHtml(role) + '" oninput="this.dataset.dirty=\'1\'" onsubmit="event.preventDefault(); submitOwnProfileForm(this);">' +
           '<div class="form-grid-2">' +
             '<div class="form-group"><label class="form-label">Nama Lengkap &amp; Gelar *</label><input name="namaLengkap" class="form-control" required value="' + escHtml(pr.namaLengkap || '') + '"></div>' +
-            '<div class="form-group"><label class="form-label">No. WhatsApp Aktif</label><input name="noWhatsApp" class="form-control" placeholder="0812..." value="' + escHtml(pr.noWhatsApp || '') + '"></div>' +
+            '<div class="form-group"><label class="form-label">No. Telepon / WhatsApp Aktif</label><input name="noWhatsApp" class="form-control" placeholder="0812..." value="' + escHtml(pr.noWhatsApp || '') + '"></div>' +
           '</div>' +
+          '<div class="form-grid-2">' +
+            '<div class="form-group"><label class="form-label">Nomor Pegawai (NIP / NBM)</label><input name="nomorPegawai" class="form-control" placeholder="Contoh: PEG-2026-014 / NBM ..." value="' + escHtml(pr.nomorPegawai || '') + '"></div>' +
+            '<div class="form-group"><label class="form-label">Jenis Kelamin</label><select name="jenisKelamin" class="form-control">' +
+              optionHtml('', '-- Pilih Jenis Kelamin --', pr.jenisKelamin || '') +
+              optionHtml('Laki-laki', 'Laki-laki', pr.jenisKelamin || '') +
+              optionHtml('Perempuan', 'Perempuan', pr.jenisKelamin || '') +
+            '</select></div>' +
+          '</div>' +
+          '<div class="form-group"><label class="form-label">Alamat Domisili</label><textarea name="alamat" class="form-control" rows="2" placeholder="Tuliskan alamat rumah / domisili Anda...">' + escHtml(pr.alamat || '') + '</textarea></div>' +
           '<div class="form-group"><label class="form-label">Email Aktif (Untuk Notifikasi Otomatis)</label><input name="email" type="email" class="form-control" placeholder="nama@email.com" value="' + escHtml(pr.email || '') + '"></div>' +
           '<div class="form-grid-2">' +
             '<div class="form-group"><label class="form-label">Nomor STR / SIP / SIPA</label><input name="nomorStrSip" class="form-control" placeholder="Contoh: SIPA.446/... atau SIP.440/..." value="' + escHtml(pr.nomorStrSip || '') + '"></div>' +
@@ -3601,28 +3726,50 @@
   }
 
   window.submitOwnProfileForm = function(formEl) {
-    var payload = {
-      namaLengkap: String(formEl.namaLengkap.value || ''),
-      noWhatsApp: String(formEl.noWhatsApp.value || ''),
-      email: formEl.email ? String(formEl.email.value || '') : '',
-      nomorStrSip: String(formEl.nomorStrSip.value || ''),
-      pendidikanGelar: String(formEl.pendidikanGelar.value || ''),
-      spesialisasiJadwal: String(formEl.spesialisasiJadwal.value || ''),
-      biodataSingkat: String(formEl.biodataSingkat.value || ''),
-      fotoUrl: String(formEl.fotoUrl.value || '')
-    };
+    var formRole = (formEl.dataset && formEl.dataset.role) ? formEl.dataset.role : (APP.user ? APP.user.peran : '');
+    var payload;
+    if (formRole === 'Pasien') {
+      var preset = formEl.jenisKankerPreset ? String(formEl.jenisKankerPreset.value || '') : '';
+      var customVal = formEl.jenisKankerCustom ? String(formEl.jenisKankerCustom.value || '').trim() : '';
+      var finalCancer = preset === '__LAINNYA__' ? customVal : preset;
+      payload = {
+        namaLengkap: String(formEl.namaLengkap.value || ''),
+        noRM: formEl.noRM ? String(formEl.noRM.value || '') : '',
+        jenisKelamin: formEl.jenisKelamin ? String(formEl.jenisKelamin.value || '') : '',
+        jenisKankerUtama: finalCancer,
+        noWhatsApp: formEl.noWhatsApp ? String(formEl.noWhatsApp.value || '') : '',
+        noPendamping: formEl.noPendamping ? String(formEl.noPendamping.value || '') : '',
+        alamat: formEl.alamat ? String(formEl.alamat.value || '') : '',
+        email: formEl.email ? String(formEl.email.value || '') : '',
+        fotoUrl: formEl.fotoUrl ? String(formEl.fotoUrl.value || '') : ''
+      };
+    } else {
+      payload = {
+        namaLengkap: String(formEl.namaLengkap.value || ''),
+        noWhatsApp: String(formEl.noWhatsApp.value || ''),
+        nomorPegawai: formEl.nomorPegawai ? String(formEl.nomorPegawai.value || '') : '',
+        jenisKelamin: formEl.jenisKelamin ? String(formEl.jenisKelamin.value || '') : '',
+        alamat: formEl.alamat ? String(formEl.alamat.value || '') : '',
+        email: formEl.email ? String(formEl.email.value || '') : '',
+        nomorStrSip: String(formEl.nomorStrSip.value || ''),
+        pendidikanGelar: String(formEl.pendidikanGelar.value || ''),
+        spesialisasiJadwal: String(formEl.spesialisasiJadwal.value || ''),
+        biodataSingkat: String(formEl.biodataSingkat.value || ''),
+        fotoUrl: String(formEl.fotoUrl.value || '')
+      };
+    }
     var btn = document.getElementById('saveOwnProfileBtn');
     runGas('updateOwnProfile', [APP.token, payload], btn, 'Menyimpan...', function(res) {
-      if (!res || !res.ok) { showToast((res && res.error) ? res.error : 'Gagal menyimpan biodata.', 'error'); return; }
+      if (!res || !res.ok) { showToast((res && res.error) ? res.error : 'Gagal menyimpan profil.', 'error'); return; }
       if (res.user) {
         APP.user = res.user;
         document.getElementById('headerUserName').textContent = res.user.namaLengkap;
       }
       if (formEl.dataset) formEl.dataset.dirty = '0';
       showToast(res.message, 'info');
-      invalidateCaches(['ownProfile', 'bootstrap', 'cmsStaffUsers', 'users']);
+      invalidateCaches(['ownProfile', 'bootstrap', 'patients', 'cmsStaffUsers', 'users']);
       loadOwnProfile(true);
-      if (hasGasRuntime()) loadPublicLandingData();
+      if (hasGasRuntime() && formRole !== 'Pasien') loadPublicLandingData();
     });
   };
 
@@ -4603,7 +4750,8 @@
       var canInputVital = APP.user.peran === 'Perawat' || APP.user.peran === 'Dokter' || APP.user.peran === 'Admin';
       var html = '<div class="info-banner" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">' +
         '<div><div class="cell-primary">' + escHtml(p.namaPasien) + ' (' + escHtml(p.noRM) + ')</div>' +
-        '<div>' + escHtml(p.jenisKanker) + ' · Stadium: ' + escHtml(p.stadiumAwal) + ' · Alergi: ' + escHtml(p.alergiObat) + '</div></div>' +
+        '<div>' + escHtml(p.jenisKanker) + ' · Stadium: ' + escHtml(p.stadiumAwal) + ' · Alergi: ' + escHtml(p.alergiObat) + '</div>' +
+        (p.noPendamping || p.alamat ? '<div class="cell-sub">' + (p.noPendamping ? 'No. Pendamping: ' + escHtml(p.noPendamping) : '') + (p.noPendamping && p.alamat && p.alamat !== '-' ? ' · ' : '') + (p.alamat && p.alamat !== '-' ? 'Alamat: ' + escHtml(p.alamat) : '') + '</div>' : '') + '</div>' +
         (canInputVital ? '<button type="button" class="btn btn-primary btn-sm" data-action="open-chemo-vital-modal" data-id="' + escHtml(p.idPasien) + '" data-extra="' + escHtml('|' + p.namaPasien + '|Pemantauan Kemoterapi') + '">+ Input Vital Kemo</button>' : '') +
       '</div>';
 

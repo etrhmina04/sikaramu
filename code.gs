@@ -15,7 +15,8 @@ var COL_PASIEN = {
   JENIS_KANKER: 8,
   STADIUM_AWAL: 9,
   ALERGI_OBAT: 10,
-  DIBUAT_PADA: 11
+  DIBUAT_PADA: 11,
+  NO_PENDAMPING: 12
 };
 
 var COL_KUNJUNGAN = {
@@ -459,7 +460,10 @@ function getPatientsLookupMap_(ss) {
       idPasien: r[COL_PASIEN.ID],
       noRM: r[COL_PASIEN.NO_RM],
       namaPasien: r[COL_PASIEN.NAMA],
+      jenisKelamin: r[COL_PASIEN.JK] || '',
       noWA: r[COL_PASIEN.NO_WA],
+      alamat: r[COL_PASIEN.ALAMAT] || '',
+      noPendamping: r[COL_PASIEN.NO_PENDAMPING] || '',
       jenisKanker: r[COL_PASIEN.JENIS_KANKER],
       stadiumAwal: r[COL_PASIEN.STADIUM_AWAL],
       alergiObat: r[COL_PASIEN.ALERGI_OBAT]
@@ -1438,6 +1442,7 @@ function listPatients(token, params) {
         stadiumAwal: r[COL_PASIEN.STADIUM_AWAL],
         alergiObat: r[COL_PASIEN.ALERGI_OBAT],
         dibuatPada: r[COL_PASIEN.DIBUAT_PADA],
+        noPendamping: r[COL_PASIEN.NO_PENDAMPING] || '',
         severityLevel: sev.level,
         severityLabel: sev.label,
         severityGrade: sev.grade,

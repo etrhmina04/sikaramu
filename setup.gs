@@ -30,7 +30,10 @@ function getSchemaDefinitions_() {
         'NomorSTRSIP',
         'PendidikanGelar',
         'BiodataSingkat',
-        'Email'
+        'Email',
+        'Alamat',
+        'NomorPegawai',
+        'JenisKelamin'
       ]
     },
     {
@@ -47,7 +50,8 @@ function getSchemaDefinitions_() {
         'JenisKankerUtama',
         'StadiumAwal',
         'AlergiObat',
-        'DibuatPada'
+        'DibuatPada',
+        'NoPendamping'
       ]
     },
     {
@@ -443,16 +447,16 @@ function seedInitialRows_(sheet, sheetName, nowStr, todayStr) {
     ];
   } else if (sheetName === 'Users') {
     rows = [
-      ['USR-' + ym + '-001', 'admin', hashPassword_('Admin123!'), 'Ahmad Suryadi (Admin Poli)', 'Admin', '', 'Aktif', nowStr, '6281200000001', '[]', '', 'Admin & Pendaftaran Poli Onkologi · Senin–Sabtu 07.30–14.00 WIB', '', '', 'S1 Administrasi Rumah Sakit', 'Koordinator administrasi dan pelayanan terpadu Poli Onkologi SIKARAMU.', ''],
-      ['USR-' + ym + '-002', 'dr.ahmad', hashPassword_('Dokter123!'), 'dr. Ahmad Fauzi, Sp.PD-KHOM', 'Dokter', '', 'Aktif', nowStr, '6281200000002', '[]', '', 'Spesialis Penyakit Dalam Konsultan Hemato-Onkologi Medik · Senin–Kamis 08.00–13.00 WIB', '', 'SIP.440/102/KHOM/2025', 'Subspesialis Hemato-Onkologi Medik UGM', 'Konsultan hematologi & onkologi medik dengan fokus pendampingan kemoterapi aman untuk pasien lansia.', ''],
-      ['USR-' + ym + '-003', 'ns.dewi', hashPassword_('Perawat123!'), 'Ns. Dewi Lestari, S.Kep', 'Perawat', '', 'Aktif', nowStr, '6281200000003', '[]', '', 'Perawat Terapi Kemoterapi & Edukasi Pasien · Senin–Sabtu 07.30–14.30 WIB', '', 'STRP.3401/KEP/2025', 'S1 Keperawatan & Ners Onkologi', 'Perawat onkologi terlatih dalam skrining pra-kemoterapi, pemantauan tanda vital, dan edukasi pasien.', ''],
-      ['USR-' + ym + '-004', 'apt.rina', hashPassword_('Apoteker123!'), 'apt. Rina Kartika, S.Farm', 'Apoteker', '', 'Aktif', nowStr, '6281200000004', '[]', '', 'Apoteker Farmasi Onkologi & Penjaminan Klaim BPJS · Senin–Sabtu 08.00–15.00 WIB', '', 'SIPA.446/208/APT/2025', 'Profesi Apoteker & Farmasi Klinis', 'Apoteker penanggung jawab telaah resep sitostatika, rekonsiliasi polifarmasi, dan pendampingan farmakoterapi pasien.', ''],
-      ['USR-' + ym + '-005', 'RM-2026-0001', hashPassword_('Pasien123!'), 'Siti Aminah', 'Pasien', 'PSN-' + ym + '-001', 'Aktif', nowStr, '6281234567890', '[]', '', '', '', '', '', '', '']
+      ['USR-' + ym + '-001', 'admin', hashPassword_('Admin123!'), 'Ahmad Suryadi (Admin Poli)', 'Admin', '', 'Aktif', nowStr, '6281200000001', '[]', '', 'Admin & Pendaftaran Poli Onkologi · Senin–Sabtu 07.30–14.00 WIB', '', '', 'S1 Administrasi Rumah Sakit', 'Koordinator administrasi dan pelayanan terpadu Poli Onkologi SIKARAMU.', '', '', '', 'Laki-laki'],
+      ['USR-' + ym + '-002', 'dr.ahmad', hashPassword_('Dokter123!'), 'dr. Ahmad Fauzi, Sp.PD-KHOM', 'Dokter', '', 'Aktif', nowStr, '6281200000002', '[]', '', 'Spesialis Penyakit Dalam Konsultan Hemato-Onkologi Medik · Senin–Kamis 08.00–13.00 WIB', '', 'SIP.440/102/KHOM/2025', 'Subspesialis Hemato-Onkologi Medik UGM', 'Konsultan hematologi & onkologi medik dengan fokus pendampingan kemoterapi aman untuk pasien lansia.', '', '', '', 'Laki-laki'],
+      ['USR-' + ym + '-003', 'ns.dewi', hashPassword_('Perawat123!'), 'Ns. Dewi Lestari, S.Kep', 'Perawat', '', 'Aktif', nowStr, '6281200000003', '[]', '', 'Perawat Terapi Kemoterapi & Edukasi Pasien · Senin–Sabtu 07.30–14.30 WIB', '', 'STRP.3401/KEP/2025', 'S1 Keperawatan & Ners Onkologi', 'Perawat onkologi terlatih dalam skrining pra-kemoterapi, pemantauan tanda vital, dan edukasi pasien.', '', '', '', 'Perempuan'],
+      ['USR-' + ym + '-004', 'apt.rina', hashPassword_('Apoteker123!'), 'apt. Rina Kartika, S.Farm', 'Apoteker', '', 'Aktif', nowStr, '6281200000004', '[]', '', 'Apoteker Farmasi Onkologi & Penjaminan Klaim BPJS · Senin–Sabtu 08.00–15.00 WIB', '', 'SIPA.446/208/APT/2025', 'Profesi Apoteker & Farmasi Klinis', 'Apoteker penanggung jawab telaah resep sitostatika, rekonsiliasi polifarmasi, dan pendampingan farmakoterapi pasien.', '', '', '', 'Perempuan'],
+      ['USR-' + ym + '-005', 'RM-2026-0001', hashPassword_('Pasien123!'), 'Siti Aminah', 'Pasien', 'PSN-' + ym + '-001', 'Aktif', nowStr, '6281234567890', '[]', '', '', '', '', '', '', '', 'Jl. KH. Ahmad Dahlan No. 12, Yogyakarta', '', 'Perempuan']
     ];
   } else if (sheetName === 'DataPasien') {
     rows = [
-      ['PSN-' + ym + '-001', 'RM-2026-0001', '3471015205750001', 'Siti Aminah', '1975-05-12', 'Perempuan', '6281234567890', 'Jl. KH. Ahmad Dahlan No. 12, Yogyakarta', 'Kanker Payudara (Ca Mammae)', 'Stadium IIB', 'Tidak Ada', nowStr],
-      ['PSN-' + ym + '-002', 'RM-2026-0002', '3471021808680002', 'Budi Santoso', '1968-08-18', 'Laki-laki', '6281298765432', 'Jl. Wates Km 4, Bantul, DIY', 'Kanker Kolorektal', 'Stadium IIIA', 'Sulfa', nowStr]
+      ['PSN-' + ym + '-001', 'RM-2026-0001', '3471015205750001', 'Siti Aminah', '1975-05-12', 'Perempuan', '6281234567890', 'Jl. KH. Ahmad Dahlan No. 12, Yogyakarta', 'Kanker Payudara (Ca Mammae)', 'Stadium IIB', 'Tidak Ada', nowStr, ''],
+      ['PSN-' + ym + '-002', 'RM-2026-0002', '3471021808680002', 'Budi Santoso', '1968-08-18', 'Laki-laki', '6281298765432', 'Jl. Wates Km 4, Bantul, DIY', 'Kanker Kolorektal', 'Stadium IIIA', 'Sulfa', nowStr, '']
     ];
   } else if (sheetName === 'KunjunganPoli') {
     rows = [
