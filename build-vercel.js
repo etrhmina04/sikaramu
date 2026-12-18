@@ -19,4 +19,13 @@ const merged = indexHtml
   .replace(/<\?!=\s*include\(['"]js['"]\);\s*\?>/g, () => envScript + jsHtml);
 
 fs.writeFileSync(path.join(distDir, 'index.html'), merged, 'utf8');
-console.log('Built dist/index.html successfully.');
+
+const staticAssets = ['favicon.svg', 'favicon.ico', 'favicon-32x32.png', 'favicon-192x192.png', 'apple-touch-icon.png'];
+for (const asset of staticAssets) {
+  const srcPath = path.join(root, asset);
+  if (fs.existsSync(srcPath)) {
+    fs.copyFileSync(srcPath, path.join(distDir, asset));
+  }
+}
+
+console.log('Built dist/index.html and copied favicon assets successfully.');

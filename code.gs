@@ -250,6 +250,7 @@ function doGet() {
   return HtmlService.createTemplateFromFile('index')
     .evaluate()
     .setTitle('SIKARAMU — Sistem Informasi Kanker Rawat Jalan')
+    .setFaviconUrl('https://sikaramu.com/favicon-192x192.png')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
