@@ -1388,11 +1388,87 @@
   }
   .landing-amber-btn:hover { background: #F59E0B; transform: translateY(-1px); }
 
-  /* Galeri Foto Tim Medis (Dokter, Perawat, Apoteker) */
+  /* Galeri Foto Tim Medis, Artikel & Video Edukasi (Carousel Horizontal 4 Kotak) */
   .landing-grid-4 {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 16px;
+  }
+
+  .landing-sec-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .carousel-nav-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .carousel-nav-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 999px;
+    border: 1.5px solid #BCEAD5;
+    background: #FFFFFF;
+    color: #0E6B38;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
+    transition: all 0.2s ease;
+  }
+  .carousel-nav-btn:hover {
+    background: #0F9D58;
+    border-color: #0F9D58;
+    color: #FFFFFF;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px rgba(15, 157, 88, 0.24);
+  }
+  .carousel-nav-btn .svg-icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .landing-carousel-track {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 16px;
+    overflow-x: auto;
+    scroll-behavior: smooth;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    padding: 4px 2px 12px;
+    scrollbar-width: none;
+  }
+  .landing-carousel-track::-webkit-scrollbar {
+    display: none;
+  }
+  .landing-carousel-track > .staff-photo-card {
+    flex: 0 0 calc((100% - 48px) / 4);
+    min-width: 0;
+    scroll-snap-align: start;
+  }
+
+  @media (min-width: 981px) {
+    .carousel-nav-desktop-hide {
+      display: none;
+    }
+  }
+  @media (max-width: 980px) {
+    .landing-carousel-track > .staff-photo-card {
+      flex: 0 0 calc((100% - 16px) / 2);
+    }
+  }
+  @media (max-width: 640px) {
+    .landing-carousel-track > .staff-photo-card {
+      flex: 0 0 84%;
+    }
   }
 
   .staff-photo-card {

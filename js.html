@@ -485,6 +485,8 @@
       user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
       send: '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
       reply: '<polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>',
+      chevronLeft: '<polyline points="15 18 9 12 15 6"/>',
+      chevronRight: '<polyline points="9 18 15 12 9 6"/>',
       spinner: '<circle cx="12" cy="12" r="10" stroke-opacity="0.25"/><path d="M22 12a10 10 0 0 1-10 10"/>'
     };
     return '<svg class="' + c + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (icons[name] || '') + '</svg>';
@@ -723,7 +725,7 @@
     if (filterKey === 'Apoteker') groups = groups.concat(teamObj.apoteker || []);
 
     if (groups.length === 0) {
-      return '<div class="landing-service-card" style="grid-column:1 / -1;justify-content:center;color:var(--text-secondary);">Belum ada data tim medis aktif untuk kategori ini.</div>';
+      return '<div class="landing-service-card" style="flex:1 0 100%;justify-content:center;color:var(--text-secondary);">Belum ada data tim medis aktif untuk kategori ini.</div>';
     }
 
     var cards = '';
@@ -786,6 +788,15 @@
     var maxIdeal = (24.9 * Math.pow(tb / 100, 2)).toFixed(1);
     box.innerHTML = '<strong>Hasil (' + escHtml(jk) + '):</strong> IMT <strong>' + imt.toFixed(1) + '</strong> (' + status + ') · Rentang ideal ' + minIdeal + '–' + maxIdeal + ' kg · Estimasi BSA Kemoterapi: <strong>' + bsa.toFixed(2) + ' m²</strong>.';
   };
+
+  function buildCarouselNavHtml(trackId, itemCount) {
+    if (!itemCount || itemCount <= 1) return '';
+    var hideDesktopCls = itemCount <= 4 ? ' carousel-nav-desktop-hide' : '';
+    return '<div class="carousel-nav-group' + hideDesktopCls + '">' +
+      '<button type="button" class="carousel-nav-btn" data-action="landing-carousel-nav" data-id="' + escHtml(trackId) + '" data-extra="prev" aria-label="Geser ke kiri">' + svgIcon('chevronLeft') + '</button>' +
+      '<button type="button" class="carousel-nav-btn" data-action="landing-carousel-nav" data-id="' + escHtml(trackId) + '" data-extra="next" aria-label="Geser ke kanan">' + svgIcon('chevronRight') + '</button>' +
+    '</div>';
+  }
 
   function renderPublicLanding() {
     var root = document.getElementById('landingDynamicRoot');
@@ -870,6 +881,7 @@
     }
 
     var tTab = (APP.landingTeamTab === 'Perawat' || APP.landingTeamTab === 'Apoteker') ? APP.landingTeamTab : 'Dokter';
+    var activeTeamCount = tTab === 'Perawat' ? team.perawat.length : (tTab === 'Apoteker' ? team.apoteker.length : team.dokter.length);
 
     root.innerHTML =
       '<section id="sec-layanan" class="landing-hero-white">' +
@@ -918,25 +930,36 @@
         '<div class="landing-container">' +
           '<div class="landing-sec-head">' +
             '<div><h2 class="landing-sec-title">Dokter, Perawat &amp; Apoteker</h2>' +
-            '<p class="landing-sec-sub">Tim medis aktif pendamping pasien</p></div>' +
-            '<div class="team-filter-tabs">' +
-              '<button type="button" class="team-filter-btn' + (tTab === 'Dokter' ? ' active' : '') + '" data-action="filter-landing-team" data-id="Dokter">Dokter (' + team.dokter.length + ')</button>' +
-              '<button type="button" class="team-filter-btn' + (tTab === 'Perawat' ? ' active' : '') + '" data-action="filter-landing-team" data-id="Perawat">Perawat (' + team.perawat.length + ')</button>' +
-              '<button type="button" class="team-filter-btn' + (tTab === 'Apoteker' ? ' active' : '') + '" data-action="filter-landing-team" data-id="Apoteker">Apoteker (' + team.apoteker.length + ')</button>' +
+            '<p class="landing-sec-sub">Tim medis aktif pendamping pasien' + (activeTeamCount > 4 ? ' · Geser atau klik panah untuk melihat semua' : '') + '</p></div>' +
+            '<div class="landing-sec-controls">' +
+              '<div class="team-filter-tabs">' +
+                '<button type="button" class="team-filter-btn' + (tTab === 'Dokter' ? ' active' : '') + '" data-action="filter-landing-team" data-id="Dokter">Dokter (' + team.dokter.length + ')</button>' +
+                '<button type="button" class="team-filter-btn' + (tTab === 'Perawat' ? ' active' : '') + '" data-action="filter-landing-team" data-id="Perawat">Perawat (' + team.perawat.length + ')</button>' +
+                '<button type="button" class="team-filter-btn' + (tTab === 'Apoteker' ? ' active' : '') + '" data-action="filter-landing-team" data-id="Apoteker">Apoteker (' + team.apoteker.length + ')</button>' +
+              '</div>' +
+              buildCarouselNavHtml('carouselTeamTrack', activeTeamCount) +
             '</div>' +
           '</div>' +
-          '<div class="landing-grid-4">' + buildPublicTeamCardsHtml(team, tTab, '') + '</div>' +
+          '<div id="carouselTeamTrack" class="landing-carousel-track">' + buildPublicTeamCardsHtml(team, tTab, '') + '</div>' +
         '</div>' +
       '</section>' +
 
       (articleCardsHtml ? '<section id="sec-artikel" style="padding:10px 0 36px;background:#FFFFFF;"><div class="landing-container">' +
-        '<div style="text-align:center;margin-bottom:20px;"><h2 class="landing-sec-title">Artikel &amp; Berita Kanker</h2></div>' +
-        '<div class="landing-grid-4">' + articleCardsHtml + '</div>' +
+        '<div class="landing-sec-head">' +
+          '<div><h2 class="landing-sec-title">Artikel &amp; Berita Kanker</h2>' +
+          '<p class="landing-sec-sub">' + arts.length + ' artikel edukasi pilihan' + (arts.length > 4 ? ' · Klik panah atau geser ke samping' : '') + '</p></div>' +
+          buildCarouselNavHtml('carouselArticleTrack', arts.length) +
+        '</div>' +
+        '<div id="carouselArticleTrack" class="landing-carousel-track">' + articleCardsHtml + '</div>' +
       '</div></section>' : '') +
 
       (eduCardsHtml ? '<section id="sec-edukasi" style="padding:8px 0 36px;background:#FFFFFF;"><div class="landing-container">' +
-        '<div style="text-align:center;margin-bottom:20px;"><h2 class="landing-sec-title">Video Edukasi Pasien</h2></div>' +
-        '<div class="landing-grid-4">' + eduCardsHtml + '</div>' +
+        '<div class="landing-sec-head">' +
+          '<div><h2 class="landing-sec-title">Video Edukasi Pasien</h2>' +
+          '<p class="landing-sec-sub">' + edus.length + ' video panduan perawatan' + (edus.length > 4 ? ' · Klik panah atau geser ke samping' : '') + '</p></div>' +
+          buildCarouselNavHtml('carouselEduTrack', edus.length) +
+        '</div>' +
+        '<div id="carouselEduTrack" class="landing-carousel-track">' + eduCardsHtml + '</div>' +
       '</div></section>' : '') +
 
       '<footer class="landing-footer-mint">' +
@@ -6069,6 +6092,19 @@
     } else if (action === 'filter-landing-team') {
       APP.landingTeamTab = (id === 'Perawat' || id === 'Apoteker') ? id : 'Dokter';
       renderPublicLanding();
+    } else if (action === 'landing-carousel-nav') {
+      var trackEl = document.getElementById(id);
+      if (trackEl) {
+        var step = Math.max(260, Math.round(trackEl.clientWidth * 0.92));
+        var dir = extra === 'prev' ? -1 : 1;
+        if (dir > 0 && trackEl.scrollLeft + trackEl.clientWidth >= trackEl.scrollWidth - 12) {
+          trackEl.scrollTo({ left: 0, behavior: 'smooth' });
+        } else if (dir < 0 && trackEl.scrollLeft <= 12) {
+          trackEl.scrollTo({ left: trackEl.scrollWidth, behavior: 'smooth' });
+        } else {
+          trackEl.scrollBy({ left: dir * step, behavior: 'smooth' });
+        }
+      }
     } else if (action === 'select-ctcae-cycle') {
       var cyIdx = parseInt(id, 10);
       var exParts = extra.split('|');

@@ -2977,8 +2977,8 @@ function getPublicLandingData() {
         articleCount: publicArticles.length,
         bpjsDrugCount: drugRows.length
       },
-      educations: publicEdus.slice(0, 4),
-      articles: publicArticles.slice(0, 4),
+      educations: publicEdus.slice(0, 30),
+      articles: publicArticles.slice(0, 30),
       waContacts: waContacts
     };
   } catch (err) {
