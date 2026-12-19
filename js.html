@@ -3822,7 +3822,7 @@
 
         '<div class="card">' +
           '<h2 class="chart-title" style="margin-bottom:12px;">Edit Data Profil Pasien</h2>' +
-          '<form id="ownProfileForm" data-role="Pasien" oninput="this.dataset.dirty=\'1\'" onsubmit="event.preventDefault(); submitOwnProfileForm(this);">' +
+          '<form id="ownProfileForm" data-role="Pasien" oninput="this.dataset.dirty=\'1\'" onchange="this.dataset.dirty=\'1\'" onsubmit="event.preventDefault(); submitOwnProfileForm(this);">' +
             '<div class="form-grid-2">' +
               '<div class="form-group"><label class="form-label">Nama Lengkap Pasien *</label><input name="namaLengkap" class="form-control" required value="' + escHtml(pr.namaLengkap || '') + '"></div>' +
               '<div class="form-group"><label class="form-label">No. RM Pasien</label><input name="noRM" class="form-control" placeholder="Contoh: RM-2026-0001" value="' + escHtml(pr.noRM || '') + '"></div>' +
@@ -3846,6 +3846,7 @@
             '<div class="form-group"><label class="form-label">Alamat Rumah</label><textarea name="alamat" class="form-control" rows="2" placeholder="Jl. ..., RT/RW, Kelurahan, Kecamatan, Kota">' + escHtml(pr.alamat || '') + '</textarea></div>' +
             '<div class="form-group"><label class="form-label">Email Aktif (Opsional, untuk notifikasi)</label><input name="email" type="email" class="form-control" placeholder="nama@email.com" value="' + escHtml(pr.email || '') + '"></div>' +
             buildImageFieldHtml('Foto Profil (Opsional)', 'fotoUrl', pr.fotoUrl || '', 'ownProfilePhotoPrev', 'https://drive.google.com/file/d/.../view') +
+            '<div id="ownProfileFeedback"></div>' +
             '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;">' +
               '<button type="submit" id="saveOwnProfileBtn" class="btn btn-primary">Simpan Profil Pasien</button>' +
             '</div>' +
@@ -3883,7 +3884,7 @@
 
       '<div class="card">' +
         '<h2 class="chart-title" style="margin-bottom:12px;">Edit Biodata &amp; Foto Profil</h2>' +
-        '<form id="ownProfileForm" data-role="' + escHtml(role) + '" oninput="this.dataset.dirty=\'1\'" onsubmit="event.preventDefault(); submitOwnProfileForm(this);">' +
+        '<form id="ownProfileForm" data-role="' + escHtml(role) + '" oninput="this.dataset.dirty=\'1\'" onchange="this.dataset.dirty=\'1\'" onsubmit="event.preventDefault(); submitOwnProfileForm(this);">' +
           '<div class="form-grid-2">' +
             '<div class="form-group"><label class="form-label">Nama Lengkap &amp; Gelar *</label><input name="namaLengkap" class="form-control" required value="' + escHtml(pr.namaLengkap || '') + '"></div>' +
             '<div class="form-group"><label class="form-label">No. Telepon / WhatsApp Aktif</label><input name="noWhatsApp" class="form-control" placeholder="0812..." value="' + escHtml(pr.noWhatsApp || '') + '"></div>' +
@@ -3905,6 +3906,7 @@
           '<div class="form-group"><label class="form-label">Spesialisasi &amp; Jadwal Layanan</label><textarea name="spesialisasiJadwal" class="form-control" rows="2" placeholder="Contoh: Apoteker Farmasi Onkologi · Senin–Sabtu 08.00–15.00 WIB">' + escHtml(pr.spesialisasiJadwal || '') + '</textarea></div>' +
           '<div class="form-group"><label class="form-label">Biodata Singkat &amp; Pengalaman</label><textarea name="biodataSingkat" class="form-control" rows="3" placeholder="Tuliskan ringkasan keahlian atau pengalaman praktik Anda...">' + escHtml(pr.biodataSingkat || '') + '</textarea></div>' +
           buildImageFieldHtml('Foto Profil Saya (Upload Foto dari Perangkat atau Link Drive)', 'fotoUrl', pr.fotoUrl || '', 'ownProfilePhotoPrev', 'https://drive.google.com/file/d/.../view') +
+          '<div id="ownProfileFeedback"></div>' +
           '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;">' +
             '<button type="submit" id="saveOwnProfileBtn" class="btn btn-primary">Simpan Profil &amp; Biodata Saya</button>' +
           '</div>' +
@@ -3949,8 +3951,18 @@
       };
     }
     var btn = document.getElementById('saveOwnProfileBtn');
+    var fb = document.getElementById('ownProfileFeedback');
+    if (fb) fb.innerHTML = '';
     runGas('updateOwnProfile', [APP.token, payload], btn, 'Menyimpan...', function(res) {
-      if (!res || !res.ok) { showToast((res && res.error) ? res.error : 'Gagal menyimpan profil.', 'error'); return; }
+      if (!res || !res.ok) {
+        var errMsg = (res && res.error) ? String(res.error) : 'Gagal menyimpan profil.';
+        var extraHint = (formRole === 'Pasien' && errMsg.indexOf('AKSES_DITOLAK') !== -1)
+          ? '<div style="margin-top:4px;font-size:12px;">Catatan Admin: salin <code>auth.gs</code> terbaru ke Google Apps Script lalu klik <strong>Deploy &rarr; Manage deployments &rarr; Edit &rarr; New version &rarr; Deploy</strong> agar penyimpanan profil Pasien aktif di server.</div>'
+          : '';
+        if (fb) fb.innerHTML = '<div class="alert-banner">' + escHtml(errMsg) + extraHint + '</div>';
+        showToast(errMsg, 'error');
+        return;
+      }
       if (res.user) {
         APP.user = res.user;
         document.getElementById('headerUserName').textContent = res.user.namaLengkap;
@@ -3960,6 +3972,9 @@
       invalidateCaches(['ownProfile', 'bootstrap', 'patients', 'cmsStaffUsers', 'users']);
       loadOwnProfile(true);
       if (hasGasRuntime() && formRole !== 'Pasien') loadPublicLandingData();
+    }, function(err) {
+      var msg = (err && err.message) ? err.message : String(err || 'Gagal menghubungi server.');
+      if (fb) fb.innerHTML = '<div class="alert-banner">' + escHtml(msg) + '</div>';
     });
   };
 

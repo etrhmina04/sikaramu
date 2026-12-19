@@ -403,6 +403,10 @@ function normalizeGender_(raw) {
   return '';
 }
 
+function getPasienNoPendampingCol_() {
+  return (typeof COL_PASIEN !== 'undefined' && COL_PASIEN.NO_PENDAMPING !== undefined) ? COL_PASIEN.NO_PENDAMPING : 12;
+}
+
 /**
  * Ambil profil & biodata milik akun yang sedang login (Pasien, Dokter, Perawat, Apoteker, Admin).
  */
@@ -452,7 +456,7 @@ function getOwnProfile(token) {
                 profile.noRM = pr[COL_PASIEN.NO_RM] || '';
                 profile.jenisKankerUtama = pr[COL_PASIEN.JENIS_KANKER] || '';
                 profile.jenisKelamin = pr[COL_PASIEN.JK] || profile.jenisKelamin || '';
-                profile.noPendamping = pr[COL_PASIEN.NO_PENDAMPING] || '';
+                profile.noPendamping = pr[getPasienNoPendampingCol_()] || '';
                 profile.alamat = (pr[COL_PASIEN.ALAMAT] && pr[COL_PASIEN.ALAMAT] !== '-') ? pr[COL_PASIEN.ALAMAT] : (profile.alamat || '');
                 profile.noWhatsApp = profile.noWhatsApp || pr[COL_PASIEN.NO_WA] || '';
                 profile.tanggalLahir = pr[COL_PASIEN.TGL_LAHIR] || '';
@@ -540,7 +544,7 @@ function updateOwnProfile(token, payload) {
             if (jenisKankerVal) {
               patSheet.getRange(patRowNum, COL_PASIEN.JENIS_KANKER + 1).setValue(jenisKankerVal);
             }
-            patSheet.getRange(patRowNum, COL_PASIEN.NO_PENDAMPING + 1).setValue(noPendampingVal);
+            patSheet.getRange(patRowNum, getPasienNoPendampingCol_() + 1).setValue(noPendampingVal);
           } else {
             var todayStr = formatTodayWIB_();
             var ym = todayStr.substring(0, 7).replace('-', '');
